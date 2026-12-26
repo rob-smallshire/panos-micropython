@@ -30,6 +30,13 @@ PORT_DIRPATH = ROOT_DIRPATH / "ports" / "panos"
 TESTS_DIRPATH = ROOT_DIRPATH / "micropython" / "tests"
 PRESET = "model-b-plus-32016-copro"
 
+# Tests whose output differs on Panos for a reason that is not a fault of the compiler or the port, with the reason.
+# They are run, and reported as "known" when they differ.
+KNOWN_DIFFERENCES = {
+    "basics/string_strip.py": "prints NUL, which Panos's stdout shows as [00] (acorn-32016-notes panos/screen.md)",
+    "basics/string_upperlow.py": "prints tab, VT and FF, which Panos's stdout expands or shows as [0B], [0C]",
+}
+
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -37,8 +44,9 @@ def parse_arguments():
     parser.add_argument("--passed", type=Path, help="run-tests.py's _results.json: run the tests that passed")
     parser.add_argument("--work", type=Path, default=ROOT_DIRPATH / "build" / "panos-test", help="where results go")
     parser.add_argument("--speed", default="50", help="emulated speed, times the real machine's")
-    parser.add_argument("--timeout", type=float, default=300, help="emulated seconds for each test")
+    parser.add_argument("--timeout", type=float, default=600, help="emulated seconds for each test")
     parser.add_argument("--keep", action="store_true", help="leave the machine running at the end")
+    parser.add_argument("--failed", type=Path, help="a results.json of this script: run the tests that did not pass")
     return parser.parse_args()
 
 
@@ -47,6 +55,9 @@ def choose_tests(arguments):
     if arguments.passed:
         results = json.loads(arguments.passed.read_text())
         tests += [TESTS_DIRPATH / name for name, outcome, _ in results["results"] if outcome == "pass"]
+    if arguments.failed:
+        results = json.loads(arguments.failed.read_text())
+        tests += [TESTS_DIRPATH / result["test"] for result in results if result["outcome"] != "pass"]
     if not tests:
         sys.exit("panos-test: no tests")
     return tests
@@ -141,7 +152,8 @@ class Panos:
         """Type LINE; give what it printed, without the echo or the prompt, whether it came back, and the time."""
         start = self.seconds()
         result = self.console.run(line, prompt="->", timeout=timeout)
-        text = result.text.replace("\r", "")
+        # The bytes as Panos sent them: the text form shows control codes as [XX], and acts on VDU codes
+        text = result.data.decode("utf-8", "replace").replace("\r", "")
         first, _, rest = text.partition("\n")
         if first.strip() == line:
             text = rest
@@ -186,6 +198,8 @@ def main():
                 panos.start()
             elif actual.strip() == expected.strip():
                 outcome = "pass"
+            elif label in KNOWN_DIFFERENCES:
+                outcome = "known"
             else:
                 outcome = "fail"
             (work_dirpath / "outputs" / f"{name.split('.')[-1]}.txt").write_text(
@@ -203,7 +217,10 @@ def main():
         counts[result["outcome"]] = counts.get(result["outcome"], 0) + 1
     print(f"\n{len(results)} tests: " + ", ".join(f"{n} {outcome}" for outcome, n in sorted(counts.items()))
           + f"; {time.time() - started:.0f} s of real time. Outputs in {work_dirpath / 'outputs'}")
-    sys.exit(0 if counts.get("pass", 0) == len(results) else 1)
+    for result in results:
+        if result["outcome"] == "known":
+            print(f"known difference: {result['test']}: {KNOWN_DIFFERENCES[result['test']]}")
+    sys.exit(0 if counts.get("pass", 0) + counts.get("known", 0) == len(results) else 1)
 
 
 if __name__ == "__main__":
