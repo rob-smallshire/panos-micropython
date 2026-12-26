@@ -4,13 +4,13 @@
 #   make TARGET=host        the same configuration for this computer, in build-host: the reference
 #   make TARGET=host SANITIZE=1   ... with the address and undefined-behaviour sanitizers
 #
-# Objects for Panos can't be linked here: only Acorn's linker can, on Panos (see tools/panos-link.py).
+# Objects for Panos can't be linked here: only Acorn's linker can, on Panos (see tools/panos-test.py).
 
 TOP := ../../micropython
 include $(TOP)/py/mkenv.mk
 
 TARGET ?= panos
-BUILD = build-$(TARGET)
+BUILD = build-$(TARGET)$(if $(filter 1,$(SANITIZE)),-sanitize)
 
 QSTR_DEFS = qstrdefsport.h
 MICROPY_ROM_TEXT_COMPRESSION ?= 0
@@ -34,8 +34,12 @@ LD = $(CC)
 # Plain char is unsigned on Panos, so it is on the host too.
 CFLAGS += $(INC) -Wall -Werror -std=c99 -funsigned-char -g -Os $(CFLAGS_EXTRA)
 ifeq ($(SANITIZE),1)
-CFLAGS += -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined
-LDFLAGS += -fsanitize=address,undefined
+# As MicroPython's CI has them (tools/ci.sh), and without clang's pointer-overflow check, which upstream's code trips
+# harmlessly (a zero offset added to a null pointer, in py/bc.c).
+SANITIZERS = -fsanitize=address,undefined -fno-sanitize=nonnull-attribute,pointer-overflow \
+	-fsanitize-address-use-after-return=never
+CFLAGS += $(SANITIZERS) -fno-omit-frame-pointer -fno-sanitize-recover=undefined -DMP_ASAN=1 -DMP_UBSAN=1
+LDFLAGS += $(SANITIZERS)
 endif
 else
 $(error TARGET must be panos or host)

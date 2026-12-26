@@ -7,7 +7,7 @@ The second form runs the tests that passed on the host in that run of MicroPytho
 
 It makes a hard disc from the one in Beebium's preset, with PCC's library, MicroPython's objects from
 ports/panos/build-panos (main.o as micropy-aof, and the others joined as the library mpy-lib) and the tests, in
-$.work. On Panos it links them with Acorn's linker, then runs each test as `micropy NAME-py`. Each test's output is
+$.work, the tests in groups as g01.t0001-py. On Panos it links them with Acorn's linker, then runs each test as `micropy NAME-py`. Each test's output is
 compared with what ports/panos/build-host/micropython gives for the same file: a difference is a fault in the compiler,
 its library, or the port, as the source is the same. Results go to build/panos-test: OUTPUT.txt for each test, and
 results.json.
@@ -87,8 +87,9 @@ def make_disc(work_dirpath, tests):
         put("PanosLib.pcc-lib", pcc_library_filepath.read_bytes())
         put("work.micropy-aof", main_filepaths[0].read_bytes())
         put("work.mpy-lib", library)
+        # An ADFS directory holds at most 47 entries, so the tests are in groups of 40: g01.t0001-py ...
         for number, test_filepath in enumerate(tests, 1):
-            name = f"t{number:04d}"
+            name = f"g{(number - 1) // 40 + 1:02d}.t{number:04d}"
             names[test_filepath] = name
             put(f"work.{name}-py", test_filepath.read_bytes())
     return names
@@ -187,7 +188,7 @@ def main():
                 outcome = "pass"
             else:
                 outcome = "fail"
-            (work_dirpath / "outputs" / f"{name}.txt").write_text(
+            (work_dirpath / "outputs" / f"{name.split('.')[-1]}.txt").write_text(
                 f"# {label}\n# {outcome}, {seconds:.1f} emulated seconds\n"
                 f"# ---- host\n{expected}\n# ---- panos\n{actual}\n")
             results.append({"test": label, "name": name, "outcome": outcome, "seconds": round(seconds, 1)})
