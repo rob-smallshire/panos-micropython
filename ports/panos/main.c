@@ -2,6 +2,7 @@
 //
 //     micropython            the REPL, reading the keyboard
 //     micropython FILE       run FILE, then stop: the batch mode that the tests use
+//     micropython -X NAME=VALUE ... FILE   the same: the options are ignored
 //
 // The same source is built for the host, as the reference that the Panos build is tested against.
 
@@ -32,10 +33,17 @@ int main(int argc, char **argv) {
     #endif
     mp_init();
 
+    // Options of the form -X NAME=VALUE, which MicroPython's test runner gives, are accepted and ignored: this port
+    // has only the bytecode emitter, and a fixed heap.
+    int index = 1;
+    while (index + 1 < argc && strcmp(argv[index], "-X") == 0) {
+        index += 2;
+    }
+
     int status = 0;
-    if (argc > 1) {
+    if (index < argc) {
         // pyexec_file gives 1 for success; an uncaught exception has been printed already.
-        status = pyexec_file(argv[1]) ? 0 : 1;
+        status = pyexec_file(argv[index]) ? 0 : 1;
     } else {
         pyexec_friendly_repl();
     }

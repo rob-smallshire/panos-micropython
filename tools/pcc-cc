@@ -12,7 +12,8 @@ and so is anything else that panos-pcc doesn't take, with a note on standard err
 PCC_CC_VERBOSE is set. Options that change the meaning of the program (-D, -U, -I, -include) are passed on, or
 refused with an error if panos-pcc can't take them: they are never dropped silently.
 
-PANOS_PCC names the panos-pcc command; by default it is the one unpacked under tools/pcc.
+PANOS_PCC names the panos-pcc command. By default it is the local build in ~/Code/panos-pcc-ns32k/build/local, and
+failing that a release unpacked under tools/pcc. `pcc-cc --library` prints where its pcc.lib is.
 """
 
 import glob
@@ -25,14 +26,21 @@ import tempfile
 TARGET_NAME = "ns32k-acorn-panos"
 
 
+LOCAL_PCC_ROOT_DIRPATH = os.path.expanduser("~/Code/panos-pcc-ns32k/build/local/panos-pcc")
+
+
 def find_panos_pcc():
+    """PANOS_PCC if set; else the local build of PCC, panasm and the library; else a release under tools/pcc."""
     explicit = os.environ.get("PANOS_PCC")
     if explicit:
         return explicit
+    local_filepath = os.path.join(LOCAL_PCC_ROOT_DIRPATH, "bin", "panos-pcc")
+    if os.path.isfile(local_filepath):
+        return local_filepath
     here_dirpath = os.path.dirname(os.path.abspath(__file__))
     candidates = sorted(glob.glob(os.path.join(here_dirpath, "pcc", "panos-pcc-*", "bin", "panos-pcc")))
     if not candidates:
-        sys.exit("pcc-cc: no panos-pcc under tools/pcc; unpack a release there or set PANOS_PCC")
+        sys.exit("pcc-cc: no panos-pcc: build PCC locally, unpack a release under tools/pcc, or set PANOS_PCC")
     return candidates[-1]
 
 
@@ -66,7 +74,9 @@ def parse(arguments):
             index += 1
             return arguments[index - 1]
 
-        if argument == "-dumpmachine":
+        if argument == "--library":
+            mode = "library"
+        elif argument == "-dumpmachine":
             mode = "dumpmachine"
         elif argument == "-E":
             mode = "preprocess"
@@ -143,9 +153,12 @@ def main():
     if mode == "dumpmachine":
         print(TARGET_NAME)
         return
+    panos_pcc = find_panos_pcc()
+    if mode == "library":
+        print(subprocess.run([panos_pcc, "--library"], capture_output=True, text=True, check=True).stdout.strip())
+        return
     if not sources:
         fail("no source file")
-    panos_pcc = find_panos_pcc()
     with tempfile.TemporaryDirectory(prefix="pcc-cc.") as work_dirpath:
         if mode == "preprocess":
             out = open(output_filepath, "wb") if output_filepath else sys.stdout.buffer
