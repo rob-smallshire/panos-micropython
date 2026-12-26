@@ -1,0 +1,72 @@
+# MicroPython for Acorn Panos on the NS32016, compiled with PCC.
+#
+#   make                    objects for Panos, in build-panos, with the cross-compiler panos-pcc
+#   make TARGET=host        the same configuration for this computer, in build-host: the reference
+#   make TARGET=host SANITIZE=1   ... with the address and undefined-behaviour sanitizers
+#
+# Objects for Panos can't be linked here: only Acorn's linker can, on Panos (see tools/panos-link.py).
+
+TOP := ../../micropython
+include $(TOP)/py/mkenv.mk
+
+TARGET ?= panos
+BUILD = build-$(TARGET)
+
+QSTR_DEFS = qstrdefsport.h
+MICROPY_ROM_TEXT_COMPRESSION ?= 0
+
+include $(TOP)/py/py.mk
+
+PORT_DIRPATH := $(abspath .)
+TOOLS_DIRPATH := $(abspath ../../tools)
+
+INC += -I.
+INC += -I$(TOP)
+INC += -I$(BUILD)
+
+ifeq ($(TARGET),panos)
+CC = $(TOOLS_DIRPATH)/pcc-cc
+CPP = $(CC) -E
+CFLAGS += $(INC) $(CFLAGS_EXTRA)
+else ifeq ($(TARGET),host)
+CC = cc
+LD = $(CC)
+# Plain char is unsigned on Panos, so it is on the host too.
+CFLAGS += $(INC) -Wall -Werror -std=c99 -funsigned-char -g -Os $(CFLAGS_EXTRA)
+ifeq ($(SANITIZE),1)
+CFLAGS += -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined
+LDFLAGS += -fsanitize=address,undefined
+endif
+else
+$(error TARGET must be panos or host)
+endif
+
+SRC_C = \
+	main.c \
+	hal.c \
+	shared/readline/readline.c \
+	shared/runtime/gchelper_generic.c \
+	shared/runtime/pyexec.c \
+	shared/runtime/stdout_helpers.c \
+
+SRC_QSTR += main.c shared/readline/readline.c shared/runtime/pyexec.c
+
+OBJ += $(PY_CORE_O)
+OBJ += $(addprefix $(BUILD)/, $(SRC_C:.c=.o))
+
+ifeq ($(TARGET),panos)
+all: $(BUILD)/objects.txt
+else
+all: $(BUILD)/micropython
+endif
+
+# The objects for Panos, one per line, for the step that links them on Panos.
+$(BUILD)/objects.txt: $(OBJ)
+	$(ECHO) "LIST $@"
+	$(Q)printf '%s\n' $(OBJ) > $@
+
+$(BUILD)/micropython: $(OBJ)
+	$(ECHO) "LINK $@"
+	$(Q)$(LD) $(LDFLAGS) -o $@ $^ $(LIBS)
+
+include $(TOP)/py/mkrules.mk

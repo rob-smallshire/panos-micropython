@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Run panos-pcc with the gcc-style command lines that MicroPython's Makefiles give.
+
+MicroPython's build calls the C compiler in three ways, and panos-pcc takes none of them as they are:
+
+    CC -c -MD -MF FILE.d -o FILE.o FILE.c   compile, writing make dependencies
+    CC -E [-o FILE] FILE.c ...              preprocess, to standard output unless -o
+    CC -dumpmachine                         name the target
+
+This turns each into panos-pcc's terms. Options that tune gcc (warnings, optimisation, debugging, -std) are dropped,
+and so is anything else that panos-pcc doesn't take, with a note on standard error listing what was dropped when
+PCC_CC_VERBOSE is set. Options that change the meaning of the program (-D, -U, -I, -include) are passed on, or
+refused with an error if panos-pcc can't take them: they are never dropped silently.
+
+PANOS_PCC names the panos-pcc command; by default it is the one unpacked under tools/pcc.
+"""
+
+import glob
+import os
+import shlex
+import subprocess
+import sys
+import tempfile
+
+TARGET_NAME = "ns32k-acorn-panos"
+
+
+def find_panos_pcc():
+    explicit = os.environ.get("PANOS_PCC")
+    if explicit:
+        return explicit
+    here_dirpath = os.path.dirname(os.path.abspath(__file__))
+    candidates = sorted(glob.glob(os.path.join(here_dirpath, "pcc", "panos-pcc-*", "bin", "panos-pcc")))
+    if not candidates:
+        sys.exit("pcc-cc: no panos-pcc under tools/pcc; unpack a release there or set PANOS_PCC")
+    return candidates[-1]
+
+
+# Options to drop, which affect only diagnostics, optimisation or debugging information, by prefix.
+IGNORED_PREFIXES = ("-W", "-O", "-g", "-f", "-m", "-std=", "-pedantic", "-pipe")
+# Options that take a separate value and that are dropped with it.
+IGNORED_WITH_VALUE = ("-MT", "-MQ")
+
+
+def fail(message):
+    print(f"pcc-cc: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def parse(arguments):
+    mode = "compile"
+    defines = []  # -D, -U and -I, in order, as panos-pcc arguments
+    sources = []
+    output_filepath = None
+    dependency_filepath = None
+    dropped = []
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        index += 1
+
+        def value():
+            nonlocal index
+            if index >= len(arguments):
+                fail(f"{argument} needs a value")
+            index += 1
+            return arguments[index - 1]
+
+        if argument == "-dumpmachine":
+            mode = "dumpmachine"
+        elif argument == "-E":
+            mode = "preprocess"
+        elif argument == "-c":
+            mode = "compile"
+        elif argument == "-I":
+            defines.append("-I" + os.path.abspath(value()))
+        elif argument.startswith("-I"):
+            defines.append("-I" + os.path.abspath(argument[2:]))
+        elif argument in ("-D", "-U"):
+            defines.append(argument + value())
+        elif argument.startswith(("-D", "-U")):
+            defines.append(argument)
+        elif argument == "-o":
+            output_filepath = value()
+        elif argument.startswith("-o"):
+            output_filepath = argument[2:]
+        elif argument in ("-MD", "-MMD"):
+            pass  # dependencies are written whenever -MF names a file
+        elif argument == "-MF":
+            dependency_filepath = value()
+        elif argument in IGNORED_WITH_VALUE:
+            dropped.append(f"{argument} {value()}")
+        elif argument.startswith("-Wp,"):
+            # Preprocessor options passed through gcc: MicroPython uses -Wp,-C,-dD,-dI for its .pp files only.
+            dropped.append(argument)
+        elif argument == "-include":
+            fail(f"-include {value()} is not supported by panos-pcc")
+        elif argument.startswith(IGNORED_PREFIXES):
+            dropped.append(argument)
+        elif argument == "-":
+            sources.append("-")  # standard input, which is preprocessed only
+        elif argument.startswith("-"):
+            fail(f"unknown option {argument}")
+        elif argument.endswith(".c"):
+            sources.append(argument)
+        else:
+            fail(f"{argument} is not a C source")
+    if dropped and os.environ.get("PCC_CC_VERBOSE"):
+        print("pcc-cc: dropped " + " ".join(dropped), file=sys.stderr)
+    return mode, defines, sources, output_filepath, dependency_filepath
+
+
+def preprocess(panos_pcc, defines, source_filepath, work_dirpath):
+    """Preprocess one source, returning the text; panos-pcc writes FILE.i into the current directory."""
+    result_filepath = os.path.join(work_dirpath, "out.i")
+    if source_filepath == "-":
+        source_filepath = os.path.join(work_dirpath, "stdin.c")
+        with open(source_filepath, "wb") as source_file:
+            source_file.write(sys.stdin.buffer.read())
+    command = [panos_pcc, "-E", *defines, "-o", result_filepath, os.path.abspath(source_filepath)]
+    status = subprocess.run(command).returncode
+    if status != 0:
+        sys.exit(status)
+    with open(result_filepath, "rb") as result_file:
+        return result_file.read()
+
+
+def dependencies(preprocessed, object_filepath, source_filepath):
+    """Make rules from the line markers of preprocessed text: every file that it came from."""
+    seen = [source_filepath]
+    for line in preprocessed.splitlines():
+        if line.startswith(b"#"):
+            parts = line.split(b'"')
+            if len(parts) >= 3:
+                name = parts[1].decode("utf-8", "replace")
+                if name and not name.startswith("<") and name not in seen:
+                    seen.append(name)
+    return f"{object_filepath}: " + " \\\n  ".join(shlex.quote(name) for name in seen) + "\n"
+
+
+def main():
+    mode, defines, sources, output_filepath, dependency_filepath = parse(sys.argv[1:])
+    if mode == "dumpmachine":
+        print(TARGET_NAME)
+        return
+    if not sources:
+        fail("no source file")
+    panos_pcc = find_panos_pcc()
+    with tempfile.TemporaryDirectory(prefix="pcc-cc.") as work_dirpath:
+        if mode == "preprocess":
+            out = open(output_filepath, "wb") if output_filepath else sys.stdout.buffer
+            try:
+                for source_filepath in sources:
+                    out.write(preprocess(panos_pcc, defines, source_filepath, work_dirpath))
+            finally:
+                if output_filepath:
+                    out.close()
+            return
+        if len(sources) != 1 or not output_filepath:
+            fail("compiling needs one source and -o")
+        source_filepath = sources[0]
+        if dependency_filepath:
+            preprocessed = preprocess(panos_pcc, defines, source_filepath, work_dirpath)
+            with open(dependency_filepath, "w") as dependency_file:
+                dependency_file.write(dependencies(preprocessed, output_filepath, source_filepath))
+        command = [panos_pcc, *defines, "-o", os.path.abspath(output_filepath), os.path.abspath(source_filepath)]
+        status = subprocess.run(command, cwd=work_dirpath).returncode
+        sys.exit(status)
+
+
+if __name__ == "__main__":
+    main()

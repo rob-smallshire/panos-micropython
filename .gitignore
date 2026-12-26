@@ -1,0 +1,5 @@
+/build/
+/tools/pcc/
+/ports/panos/build-*/
+/.venv/
+__pycache__/

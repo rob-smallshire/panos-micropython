@@ -1,0 +1,17 @@
+# The tools that build and test MicroPython for Panos. There is no Python package here.
+
+[project]
+name = "panos-micropython"
+version = "0.0.0"
+description = "MicroPython for Acorn Panos on the NS32016, compiled with PCC"
+requires-python = ">=3.12"
+dependencies = [
+    # The emulated BBC Micro with a 32016 second processor, and its hard disc with Panos and Acorn's linker
+    "beebium[console,imaging]==0.30.0",
+    "beebium-server==0.30.0",
+    # Files on emulated discs
+    "oaknut-disc>=16.1",
+]
+
+[tool.uv]
+package = false

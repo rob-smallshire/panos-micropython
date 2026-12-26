@@ -1,0 +1,52 @@
+// MicroPython configuration for Acorn Panos on the NS32016 Second Processor.
+//
+// The same configuration is built for the host, as the reference that the Panos build is tested against, so
+// everything here that depends on the target is under __panos__.
+
+#include <stdint.h>
+
+// Start from the smallest configuration, and add features as the compiler copes with them.
+#define MICROPY_CONFIG_ROM_LEVEL (MICROPY_CONFIG_ROM_LEVEL_MINIMUM)
+
+#define MICROPY_ENABLE_COMPILER     (1)
+#define MICROPY_ENABLE_GC           (1)
+#define MICROPY_HELPER_REPL         (1)
+#define MICROPY_ENABLE_EXTERNAL_IMPORT (1)
+#define MICROPY_ALLOC_PATH_MAX      (256)
+#define MICROPY_ALLOC_PARSE_CHUNK_INIT (16)
+
+// Portable versions of non-local return and of finding roots in registers, with setjmp, until there is NS32000
+// assembly for them.
+#define MICROPY_NLR_SETJMP          (1)
+#define MICROPY_GCREGS_SETJMP       (1)
+
+// Scripts are read whole with stdio, which both host and Panos have (see main.c).
+#define MICROPY_PY_SYS_MODULES      (0)
+#define MICROPY_PY_SYS_EXIT         (0)
+#define MICROPY_PY_SYS_PATH         (0)
+#define MICROPY_PY_SYS_ARGV         (0)
+
+// The heap, allocated once at start-up: Acorn's malloc doesn't join freed pieces, so one large block is best.
+#ifndef MICROPY_HEAP_SIZE
+#define MICROPY_HEAP_SIZE           (128 * 1024)
+#endif
+
+#define MICROPY_HW_BOARD_NAME "BBC Micro with 32016 Second Processor"
+#define MICROPY_HW_MCU_NAME "NS32016"
+
+#ifdef __panos__
+#define MICROPY_PY_SYS_PLATFORM "panos"
+// PCC parses __attribute__((weak)), but panasm rejects the .weak that it makes, so weak definitions are ordinary ones.
+#define MP_WEAK
+#endif
+
+typedef long mp_off_t;
+
+// alloca, for mp_local_alloc. PCC has it built in, but no alloca.h.
+#ifdef __panos__
+#define alloca __builtin_alloca
+#else
+#include <alloca.h>
+#endif
+
+#define MP_STATE_PORT MP_STATE_VM

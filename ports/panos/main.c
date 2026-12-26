@@ -1,0 +1,98 @@
+// MicroPython for Acorn Panos: the REPL, or a script named on the command line.
+//
+//     micropython            the REPL, reading the keyboard
+//     micropython FILE       run FILE, then stop: the batch mode that the tests use
+//
+// The same source is built for the host, as the reference that the Panos build is tested against.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "py/builtin.h"
+#include "py/compile.h"
+#include "py/gc.h"
+#include "py/lexer.h"
+#include "py/mperrno.h"
+#include "py/runtime.h"
+#include "py/stackctrl.h"
+#include "shared/runtime/gchelper.h"
+#include "shared/runtime/pyexec.h"
+
+int main(int argc, char **argv) {
+    mp_stack_ctrl_init();
+
+    #if MICROPY_ENABLE_GC
+    char *heap = malloc(MICROPY_HEAP_SIZE);
+    if (heap == NULL) {
+        fprintf(stderr, "micropython: no memory for a heap of %d bytes\n", (int)MICROPY_HEAP_SIZE);
+        return 1;
+    }
+    gc_init(heap, heap + MICROPY_HEAP_SIZE);
+    #endif
+    mp_init();
+
+    int status = 0;
+    if (argc > 1) {
+        // pyexec_file gives 1 for success; an uncaught exception has been printed already.
+        status = pyexec_file(argv[1]) ? 0 : 1;
+    } else {
+        pyexec_friendly_repl();
+    }
+
+    mp_deinit();
+    return status;
+}
+
+#if MICROPY_ENABLE_GC
+void gc_collect(void) {
+    gc_collect_start();
+    gc_helper_collect_regs_and_stack();
+    gc_collect_end();
+}
+#endif
+
+// Scripts are read whole into the heap, with stdio, and lexed from there.
+mp_lexer_t *mp_lexer_new_from_file(qstr filename) {
+    const char *name = qstr_str(filename);
+    FILE *file = fopen(name, "rb");
+    if (file == NULL) {
+        mp_raise_OSError(MP_ENOENT);
+    }
+    vstr_t text;
+    vstr_init(&text, 512);
+    char chunk[256];
+    size_t length;
+    while ((length = fread(chunk, 1, sizeof(chunk), file)) > 0) {
+        vstr_add_strn(&text, chunk, length);
+    }
+    fclose(file);
+    size_t text_length = text.len;
+    return mp_lexer_new_from_str_len(filename, vstr_null_terminated_str(&text), text_length, text.alloc);
+}
+
+mp_import_stat_t mp_import_stat(const char *path) {
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) {
+        return MP_IMPORT_STAT_NO_EXIST;
+    }
+    fclose(file);
+    return MP_IMPORT_STAT_FILE;
+}
+
+void nlr_jump_fail(void *val) {
+    fprintf(stderr, "micropython: uncaught non-local return %p\n", val);
+    exit(1);
+}
+
+void MP_NORETURN __fatal_error(const char *msg) {
+    fprintf(stderr, "micropython: fatal error: %s\n", msg);
+    exit(1);
+}
+
+#ifndef NDEBUG
+void MP_WEAK __assert_func(const char *file, int line, const char *func, const char *expr) {
+    fprintf(stderr, "Assertion '%s' failed, at file %s:%d\n", expr, file, line);
+    __fatal_error("Assertion failed");
+}
+#endif
