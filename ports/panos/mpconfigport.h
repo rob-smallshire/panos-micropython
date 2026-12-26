@@ -5,8 +5,8 @@
 
 #include <stdint.h>
 
-// Start from the smallest configuration, and add features as the compiler copes with them.
-#define MICROPY_CONFIG_ROM_LEVEL (MICROPY_CONFIG_ROM_LEVEL_MINIMUM)
+// The variant, from variants/VARIANT, chooses the level of features: make VARIANT=minimal, or core.
+#include "mpconfigvariant.h"
 
 #define MICROPY_ENABLE_COMPILER     (1)
 #define MICROPY_ENABLE_GC           (1)
@@ -39,6 +39,9 @@
 // PCC parses __attribute__((weak)), but panasm rejects the .weak that it makes, so weak definitions are ordinary ones.
 #define MP_WEAK
 #endif
+
+// Panos has no POSIX error numbers, so MicroPython's own are used, on the host too so that output is the same.
+#define MICROPY_USE_INTERNAL_ERRNO  (1)
 
 typedef long mp_off_t;
 

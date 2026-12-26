@@ -2,7 +2,7 @@
 
     uv run python tools/panos-map.py [--ram build/profile/ram.bin] [--samples build/profile/samples.json]
 
-Acorn's linker writes no map, so this makes one. Each source of ports/panos/build-panos/objects.txt is compiled again
+Acorn's linker writes no map, so this makes one. Each source of ports/panos/build-panos-VARIANT/objects.txt (VARIANT from the environment, minimal by default) is compiled again
 with panos-pcc -S, and assembled by panasm (from ~/Code/panasm) with a listing, which gives the offset and bytes of each
 function in the module's code. Windows of those bytes are looked for in a dump of RAM (tools/panos-profile.py --dump);
 the module's base is where most of them agree. The map goes to build/profile/map.json, and with samples, a profile by
@@ -10,6 +10,7 @@ function is printed.
 """
 
 import argparse
+import os
 import json
 import re
 import subprocess
@@ -21,7 +22,8 @@ from pathlib import Path
 
 ROOT_DIRPATH = Path(__file__).resolve().parent.parent
 PORT_DIRPATH = ROOT_DIRPATH / "ports" / "panos"
-BUILD_DIRPATH = PORT_DIRPATH / "build-panos"
+VARIANT = os.environ.get("VARIANT", "minimal")
+BUILD_DIRPATH = PORT_DIRPATH / f"build-panos-{VARIANT}"
 PANASM_PROJECT_DIRPATH = Path.home() / "Code" / "panasm"
 WINDOW = 24
 LISTING_LINE = re.compile(r"^([0-9A-F]{6})?\s*((?:[0-9A-F]{2} )*)\s*\d+\s+(.*)$")
@@ -40,7 +42,7 @@ def listing(source_filepath, work_dirpath):
     panos_pcc = subprocess.run([ROOT_DIRPATH / "tools" / "pcc-cc", "--library"], capture_output=True, text=True,
                                check=True).stdout.strip()
     panos_pcc = str(Path(panos_pcc).parent.parent / "bin" / "panos-pcc")
-    includes = [f"-I{PORT_DIRPATH}", f"-I{ROOT_DIRPATH / 'micropython'}", f"-I{BUILD_DIRPATH}"]
+    includes = [f"-I{PORT_DIRPATH / 'variants' / VARIANT}", f"-I{PORT_DIRPATH}", f"-I{ROOT_DIRPATH / 'micropython'}", f"-I{BUILD_DIRPATH}"]
     subprocess.run([panos_pcc, "-S", *includes, "-o", work_dirpath / "m.s", source_filepath], check=True)
     subprocess.run(["uv", "run", "--quiet", "--project", PANASM_PROJECT_DIRPATH, "panasm", "asm", work_dirpath / "m.s",
                     "--format", "aof", "-o", work_dirpath / "m.aof", "-l", work_dirpath / "m.lst"], check=True,

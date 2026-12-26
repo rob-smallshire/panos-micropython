@@ -6,13 +6,13 @@
 The second form runs the tests that passed on the host in that run of MicroPython's run-tests.py.
 
 It makes a hard disc from the one in Beebium's preset, with PCC's library, MicroPython's objects from
-ports/panos/build-panos (main.o as micropy-aof, and the others joined as the library mpy-lib) and the tests, in
+ports/panos/build-panos-VARIANT (main.o as micropy-aof, and the others joined as the library mpy-lib) and the tests, in
 $.work, the tests in groups as g01.t0001-py. On Panos it links them with Acorn's linker, then runs each test as `micropy NAME-py`. Each test's output is
-compared with what ports/panos/build-host/micropython gives for the same file: a difference is a fault in the compiler,
+compared with what ports/panos/build-host-VARIANT/micropython gives for the same file: a difference is a fault in the compiler,
 its library, or the port, as the source is the same. Results go to build/panos-test: OUTPUT.txt for each test, and
 results.json.
 
-Times are emulated seconds. Nothing here has run on real hardware.
+VARIANT, in the environment, is the variant of the build, minimal by default. Times are emulated seconds. Nothing here has run on real hardware.
 """
 
 import argparse
@@ -29,6 +29,8 @@ ROOT_DIRPATH = Path(__file__).resolve().parent.parent
 PORT_DIRPATH = ROOT_DIRPATH / "ports" / "panos"
 TESTS_DIRPATH = ROOT_DIRPATH / "micropython" / "tests"
 PRESET = "model-b-plus-32016-copro"
+# Which build of ports/panos: make VARIANT=... (see its Makefile)
+VARIANT = os.environ.get("VARIANT", "minimal")
 
 # Tests whose output differs on Panos for a reason that is not a fault of the compiler or the port, with the reason.
 # They are run, and reported as "known" when they differ.
@@ -74,10 +76,10 @@ def make_disc(work_dirpath, tests):
             if Path(name).suffix in (".dat", ".dsc"):
                 (work_dirpath / ("disc" + Path(name).suffix)).write_bytes(preset.read(name))
 
-    object_filepaths = [PORT_DIRPATH / line for line in (PORT_DIRPATH / "build-panos" / "objects.txt").read_text().split()]
+    object_filepaths = [PORT_DIRPATH / line for line in (PORT_DIRPATH / f"build-panos-{VARIANT}" / "objects.txt").read_text().split()]
     main_filepaths = [path for path in object_filepaths if path.name == "main.o"]
     if len(main_filepaths) != 1:
-        sys.exit("panos-test: objects.txt must have one main.o; run make in ports/panos")
+        sys.exit(f"panos-test: objects.txt must have one main.o; run make VARIANT={VARIANT} in ports/panos")
     library = b"".join(path.read_bytes() for path in object_filepaths if path not in main_filepaths)
     # The library of the same compiler as the objects
     pcc_library_filepath = Path(subprocess.run([ROOT_DIRPATH / "tools" / "pcc-cc", "--library"], capture_output=True,
@@ -114,7 +116,7 @@ def normalise(text, file_name):
 
 
 def host_output(test_filepath):
-    host_filepath = PORT_DIRPATH / "build-host" / "micropython"
+    host_filepath = PORT_DIRPATH / f"build-host-{VARIANT}" / "micropython"
     try:
         result = subprocess.run([host_filepath, test_filepath.name], cwd=test_filepath.parent, capture_output=True,
                                 timeout=60)

@@ -1,7 +1,8 @@
 # MicroPython for Acorn Panos on the NS32016, compiled with PCC.
 #
-#   make                    objects for Panos, in build-panos, with the cross-compiler panos-pcc
-#   make TARGET=host        the same configuration for this computer, in build-host: the reference
+#   make                    objects for Panos, in build-panos-minimal, with the cross-compiler panos-pcc
+#   make TARGET=host        the same configuration for this computer, in build-host-minimal: the reference
+#   make VARIANT=core ...   a larger configuration, from variants/core, in build-panos-core and so on
 #   make TARGET=host SANITIZE=1   ... with the address and undefined-behaviour sanitizers
 #
 # Objects for Panos can't be linked here: only Acorn's linker can, on Panos (see tools/panos-test.py).
@@ -10,9 +11,11 @@ TOP := ../../micropython
 include $(TOP)/py/mkenv.mk
 
 TARGET ?= panos
-BUILD = build-$(TARGET)$(if $(filter 1,$(SANITIZE)),-sanitize)
+VARIANT ?= minimal
+BUILD = build-$(TARGET)-$(VARIANT)$(if $(filter 1,$(SANITIZE)),-sanitize)
 
 QSTR_DEFS = qstrdefsport.h
+QSTR_GLOBAL_DEPENDENCIES += variants/$(VARIANT)/mpconfigvariant.h
 MICROPY_ROM_TEXT_COMPRESSION ?= 0
 
 include $(TOP)/py/py.mk
@@ -20,6 +23,7 @@ include $(TOP)/py/py.mk
 PORT_DIRPATH := $(abspath .)
 TOOLS_DIRPATH := $(abspath ../../tools)
 
+INC += -Ivariants/$(VARIANT)
 INC += -I.
 INC += -I$(TOP)
 INC += -I$(BUILD)

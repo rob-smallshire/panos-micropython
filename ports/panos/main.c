@@ -88,6 +88,17 @@ mp_import_stat_t mp_import_stat(const char *path) {
     return MP_IMPORT_STAT_FILE;
 }
 
+#if MICROPY_PY_IO
+// Files aren't supported yet: open() says so.
+mp_obj_t mp_builtin_open(size_t n_args, const mp_obj_t *args, mp_map_t *kwargs) {
+    (void)n_args;
+    (void)args;
+    (void)kwargs;
+    mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("open() isn't supported on Panos yet"));
+}
+MP_DEFINE_CONST_FUN_OBJ_KW(mp_builtin_open_obj, 1, mp_builtin_open);
+#endif
+
 void nlr_jump_fail(void *val) {
     fprintf(stderr, "micropython: uncaught non-local return %p\n", val);
     exit(1);
