@@ -139,7 +139,11 @@ def preprocess(panos_pcc, defines, source_filepath, work_dirpath):
 
 
 def dependencies(preprocessed, object_filepath, source_filepath):
-    """Make rules from the line markers of preprocessed text: every file that it came from."""
+    """Make rules from the line markers of preprocessed text: every file that it came from.
+
+    Each path is written relative to the current directory, as GCC would write it when given relative -I options:
+    PCC's preprocessor gives absolute paths, and make takes /abs/build/genhdr/x.h and build/genhdr/x.h, the name of
+    the rule that generates it, for different files, so that objects were not rebuilt when the header changed."""
     seen = [source_filepath]
     for line in preprocessed.splitlines():
         if line.startswith(b"#"):
@@ -148,6 +152,7 @@ def dependencies(preprocessed, object_filepath, source_filepath):
                 name = parts[1].decode("utf-8", "replace")
                 if name and not name.startswith("<") and name not in seen:
                     seen.append(name)
+    seen = [os.path.relpath(name) if os.path.isabs(name) else name for name in seen]
     return f"{object_filepath}: " + " \\\n  ".join(shlex.quote(name) for name in seen) + "\n"
 
 

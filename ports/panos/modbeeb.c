@@ -3,11 +3,15 @@
 //   beeb.vdu(22, 1, "text", b"\x1f\x05\x06")   bytes to the VDU drivers, as BASIC's VDU and PRINT would send them
 //   beeb.osbyte(a, x=0, y=0) -> (x, y)          any OSBYTE of the host's MOS
 //   beeb.osword(a, block)                       any OSWORD, with a bytearray as its parameter block
+//   beeb.mode() -> n                            the screen mode: OSBYTE &87, as BASIC V's MODE function
+//   beeb.cursor_char() -> str or None           the character at the text cursor: OSBYTE &87; None if the MOS can't
+//                                               tell which it is
 //   beeb.mode(n), cls(), clg(), colour(c), gcol(action, c), plot(k, x, y), move(x, y), draw(x, y)
 //   beeb.inkey(cs) -> key or -1                 BASIC's INKEY: a key within cs centiseconds; inkey(-n) asks
 //                                               whether the key of internal number n is down, True or False
 //   beeb.sound(channel, amplitude, pitch, duration)                    BASIC's SOUND: OSWORD 7
 //   beeb.envelope(n, t, pi1, pi2, pi3, pn1, pn2, pn3, aa, ad, as_, ar, ala, ald)  BASIC's ENVELOPE: OSWORD 8
+//   beeb.point(x, y) -> colour or -1             BASIC's POINT: OSWORD 9
 //   beeb.adval(n) -> int                        BASIC's ADVAL: OSBYTE 128; adval(-6) is the free space in the queue
 //                                               of sound channel 1, as BASIC has it
 //
@@ -98,13 +102,32 @@ static mp_obj_t beeb_osword(mp_obj_t a_in, mp_obj_t block_in) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(beeb_osword_obj, beeb_osword);
 
-static mp_obj_t beeb_mode(mp_obj_t mode_in) {
+// mode(): OSBYTE &87, which gives the screen mode in Y. mode(n): VDU 22, n.
+static mp_obj_t beeb_mode(size_t n_args, const mp_obj_t *args) {
+    if (n_args == 0) {
+        unsigned x, y;
+        osbyte(0x87, 0, 0, &x, &y);
+        return MP_OBJ_NEW_SMALL_INT(y & 0xff);
+    }
     vdu_byte(22);
-    vdu_byte(mp_obj_get_int(mode_in));
+    vdu_byte(mp_obj_get_int(args[0]));
     vdu_flush();
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_1(beeb_mode_obj, beeb_mode);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(beeb_mode_obj, 0, 1, beeb_mode);
+
+// cursor_char(): OSBYTE &87, which reads the character at the text cursor off the screen into X, or 0 if it can't
+// recognise it.
+static mp_obj_t beeb_cursor_char(void) {
+    unsigned x, y;
+    osbyte(0x87, 0, 0, &x, &y);
+    if ((x & 0xff) == 0) {
+        return mp_const_none;
+    }
+    char c = x & 0xff;
+    return mp_obj_new_str(&c, 1);
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(beeb_cursor_char_obj, beeb_cursor_char);
 
 static mp_obj_t beeb_cls(void) {
     vdu_byte(12);
@@ -216,6 +239,19 @@ static mp_obj_t beeb_envelope(size_t n_args, const mp_obj_t *args) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(beeb_envelope_obj, 14, 14, beeb_envelope);
 
+// point(x, y): OSWORD 9. Its block is x and y as 16-bit words, low byte first, and the MOS puts the logical colour
+// of that point in the fifth byte, or 255 if it is off the screen, which BASIC's POINT gives as -1.
+static mp_obj_t beeb_point(mp_obj_t x_in, mp_obj_t y_in) {
+    mp_int_t x = mp_obj_get_int(x_in), y = mp_obj_get_int(y_in);
+    unsigned char block[5] = { x & 0xff, (x >> 8) & 0xff, y & 0xff, (y >> 8) & 0xff, 0 };
+    vdu_flush();
+    if (OSWord(9, block) < 0) {
+        mp_raise_OSError(MP_EIO);
+    }
+    return MP_OBJ_NEW_SMALL_INT(block[4] == 0xff ? -1 : block[4]);
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(beeb_point_obj, beeb_point);
+
 // adval(n): OSBYTE 128 with X = n, giving X + 256 * Y. For n from -1 to -9, the number of bytes in an input buffer or
 // the free space in an output buffer: -5 to -8 are the queues of sound channels 0 to 3.
 static mp_obj_t beeb_adval(mp_obj_t n_in) {
@@ -242,6 +278,8 @@ static const mp_rom_map_elem_t beeb_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_sound), MP_ROM_PTR(&beeb_sound_obj) },
     { MP_ROM_QSTR(MP_QSTR_envelope), MP_ROM_PTR(&beeb_envelope_obj) },
     { MP_ROM_QSTR(MP_QSTR_adval), MP_ROM_PTR(&beeb_adval_obj) },
+    { MP_ROM_QSTR(MP_QSTR_point), MP_ROM_PTR(&beeb_point_obj) },
+    { MP_ROM_QSTR(MP_QSTR_cursor_char), MP_ROM_PTR(&beeb_cursor_char_obj) },
 };
 static MP_DEFINE_CONST_DICT(beeb_module_globals, beeb_module_globals_table);
 
