@@ -43,6 +43,11 @@ FPU_TRAP_EXPECTED = {
     "float/inf_nan_arith.py", "float/math_constants.py", "float/math_domain.py", "float/math_domain_python311.py",
     "float/math_fun_bool.py", "float/string_format.py", "float/string_format_modulo.py",
     "float/string_format_modulo2.py", "float/string_format_modulo2_intbig.py",
+    # From the extra variant on. math.log2(0) and the like make -inf before MicroPython raises ValueError, and the
+    # compiler folds -math.inf before anything runs. float_format_accuracy prints a value of 1e308 or more:
+    # py/formatfloat.c compares it with 10**309, which overflows, and the NS32081 always traps on overflow.
+    "float/float2int_fp30_intbig.py", "float/float_format_accuracy.py", "float/math_constants_extra.py",
+    "float/math_domain_special.py", "float/math_fun_special.py", "float/math_isclose.py",
 }
 FPU_TRAP_TEXT = "*** Exception: Floating point error trap"
 
@@ -65,6 +70,8 @@ KNOWN_DIFFERENCES = {
     "basics/string_strip.py": "prints NUL, which Panos's stdout shows as [00] (acorn-32016-notes panos/screen.md)",
     "basics/string_upperlow.py": "prints tab, VT and FF, which Panos's stdout expands or shows as [0B], [0C]",
     "basics/string_format_modulo.py": "prints chr(0) and chr(1), which Panos's stdout shows as [00] and [01]",
+    "extmod/json_loads.py": "prints backspace, form feed and tab, which Panos's stdout shows as [08], [0C] and spaces",
+    "extmod/re_namedclass.py": "prints tab, which Panos's stdout expands to spaces",
 }
 
 
