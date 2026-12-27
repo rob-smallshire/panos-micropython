@@ -52,6 +52,8 @@ endif
 
 SRC_C = \
 	main.c \
+	file.c \
+	panos_os.c \
 	hal.c \
 	shared/readline/readline.c \
 	shared/runtime/gchelper_generic.c \
@@ -59,7 +61,7 @@ SRC_C = \
 	shared/runtime/stdout_helpers.c \
 	shared/runtime/sys_stdio_mphal.c \
 
-SRC_QSTR += main.c shared/readline/readline.c shared/runtime/pyexec.c shared/runtime/sys_stdio_mphal.c
+SRC_QSTR += main.c file.c panos_os.c shared/readline/readline.c shared/runtime/pyexec.c shared/runtime/sys_stdio_mphal.c
 
 # The core, and extmod's modules, which compile to almost nothing unless the variant turns them on
 OBJ += $(PY_O)

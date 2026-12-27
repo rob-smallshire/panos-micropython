@@ -139,15 +139,35 @@ def make_disc(work_dirpath, tests):
                     path.mkdir()
             (path / name).write_bytes(data)
 
+        def put_untyped(panos_name, data):
+            *directories, leaf = panos_name.split(".")
+            path = disc.root
+            for directory in directories:
+                path = path / directory
+                if not path.exists():
+                    path.mkdir()
+            (path / leaf).write_bytes(data)
+
         put("PanosLib.pcc-lib", pcc_library_filepath.read_bytes())
+        # The files that tests/io reads, as work.data.file1 and so on: Panos names have no type here
+        for data_filepath in sorted((TESTS_DIRPATH / "io" / "data").iterdir()):
+            put_untyped(f"work.data.{data_filepath.name}", data_filepath.read_bytes())
         put("work.micropy-aof", main_filepaths[0].read_bytes())
         put("work.mpy-lib", library)
         # An ADFS directory holds at most 47 entries, so the tests are in groups of 40: g01.t0001-py ...
         for number, test_filepath in enumerate(tests, 1):
             name = f"g{(number - 1) // 40 + 1:02d}.t{number:04d}"
             names[test_filepath] = name
-            put(f"work.{name}-py", test_filepath.read_bytes())
+            put(f"work.{name}-py", panos_source(test_filepath))
     return names
+
+
+def panos_source(test_filepath):
+    """The test as Panos runs it: a test in tests/io names its data "data/file1", which on Panos is data.file1."""
+    source = test_filepath.read_bytes()
+    if test_filepath.parent.name == "io":
+        source = source.replace(b'"data/', b'"data.')
+    return source
 
 
 def normalise(text, file_name):
