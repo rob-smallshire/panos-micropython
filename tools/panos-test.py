@@ -37,6 +37,7 @@ VARIANT = os.environ.get("VARIANT", "minimal")
 KNOWN_DIFFERENCES = {
     "basics/string_strip.py": "prints NUL, which Panos's stdout shows as [00] (acorn-32016-notes panos/screen.md)",
     "basics/string_upperlow.py": "prints tab, VT and FF, which Panos's stdout expands or shows as [0B], [0C]",
+    "basics/string_format_modulo.py": "prints chr(0) and chr(1), which Panos's stdout shows as [00] and [01]",
 }
 
 
