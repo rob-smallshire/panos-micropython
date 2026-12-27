@@ -11,6 +11,7 @@ dependencies = [
     "beebium-server==0.30.0",
     # Files on emulated discs
     "oaknut-disc>=16.1",
+    "svgelements>=1.9.6",
 ]
 
 [tool.uv]
