@@ -32,6 +32,10 @@ PRESET = "model-b-plus-32016-copro"
 # Which build of ports/panos: make VARIANT=... (see its Makefile)
 VARIANT = os.environ.get("VARIANT", "minimal")
 
+# -biglink gives the linker the most workspace: without it, the core variant can fail with "insufficient memory
+# available". -map writes micropy-map, the link map, to the disc.
+LINK_COMMAND = "link micropy mpy,PanosLib:pcc,c,pas -biglink -map"
+
 # Tests whose output differs on Panos for a reason that is not a fault of the compiler or the port, with the reason.
 # They are run, and reported as "known" when they differ.
 KNOWN_DIFFERENCES = {
@@ -183,7 +187,7 @@ def main():
     started = time.time()
     try:
         panos.start()
-        text, at_prompt, seconds = panos.run("link micropy mpy,PanosLib:pcc,c,pas", timeout=1800)
+        text, at_prompt, seconds = panos.run(LINK_COMMAND, timeout=1800)
         code = panos.result_code()
         print(f"link: {code} in {seconds:.0f} s{(': ' + text.strip()) if text.strip() else ''}", flush=True)
         if not at_prompt or code != "16_0":
