@@ -1,0 +1,9 @@
+MICROPYTHON 1.29 for Panos on the Acorn 32016 Second Processor
+Version @VERSION@, disc 2 of 2
+
+The second half of the program. Begin with disc 1, whose install asks
+for this one. Then, with this disc in drive 0, type the line it gives:
+
+   dfs::0.install -dir adfs::0.$.micropy
+
+with the directory you installed disc 1 to.

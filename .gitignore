@@ -3,3 +3,4 @@
 /ports/panos/build-*/
 /.venv/
 __pycache__/
+/dist/

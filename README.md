@@ -17,6 +17,8 @@ Everything here has been run only in emulation, in [Beebium](https://pypi.org/pr
 | `tools/pcc-cc` | runs `panos-pcc` with the gcc-style command lines that MicroPython's Makefiles give |
 | `tools/panos-test.py` | links MicroPython on emulated Panos, runs tests there, and compares them with the host build |
 | `tools/panos-shot.py` | runs scripts on emulated Panos and saves a picture of the screen |
+| `tools/panos-link.py`, `tools/make-dist.sh`, `tools/check-dist.py` | link the programs, make the discs and archive in `dist/`, and install from the discs in emulation |
+| `panos/` | what goes on the discs beside the program: install command files, readmes, the version |
 | `tools/panos-profile.py`, `tools/panos-map.py` | a profile by function, from samples of the 32016's program counter |
 | `tests/pcc/` | small C programs that showed faults in PCC, its library, or Panos |
 
@@ -89,6 +91,32 @@ minutes, and `float/float2int_doubleprec_intbig.py` 32, so the test driver gives
 
 Startup takes about 10 s, mostly loading the 250 KB program; about 16 s for the extra variant, which is 456 KB. A loop at module level takes about 5 ms an iteration at
 the real machine's 6 MHz.
+
+## Discs and archive
+
+```sh
+make -C ports/panos TARGET=panos VARIANT=float && make -C ports/panos TARGET=panos VARIANT=extra
+uv run python tools/panos-link.py float extra    # links each on emulated Panos: build/panos/micropy-*-rif
+tools/make-dist.sh                               # dist/, for the version in panos/VERSION
+uv run python tools/check-dist.py                # installs from the two floppies in emulation, and runs it
+```
+
+| File | Holds | For |
+|---|---|---|
+| `micropython-2026_1-1.ssd`, `-2.ssd` | the float build, 341 KB, in two halves, with `install-cmd` on each | a hard disc, from DFS floppies |
+| `micropython-2026_1.adl` | the extra build, 442 KB, in a directory `MicroPy`, with `install-cmd` | an ADFS floppy, on a 32016 at 8 or 10 MHz with an ADFS other than 1.40, or to copy to a hard disc or file server |
+| `micropython-2026_1.zip` | the same, without `install-cmd` | an Econet file server |
+
+Neither build fits on one side of a DFS floppy, which holds 199.5 KB. So disc 1's `install` copies the first half
+and the examples to `adfs::0.$.micropy` (or the directory given with `-dir`), and then disc 2's joins the second
+half to it with Panos's `copy`, which appends each source after the first. `-py` has no DFS letter, so on the
+floppies the examples are `-txt`, and `install` renames them. Every build needs a 32016 with 1 MB. The tree on the
+ADL and in the zip is laid out as Panos keeps files on ADFS and NFS (`MicroPy._rif.micropy` for `micropy-rif`),
+each file with the RISC OS filetype Text and a 1986 date, as in Cambridge Chess and CambZ.
+
+`check-dist.py` tries only the floppies. The ADL's `install` assumes that Panos calls the floppy `adfs::4`, and
+neither it nor the zip has been tried: Beebium 0.30.0 has no 32016 that reads an ADFS floppy, nor a file server set
+up for Panos.
 
 ## Files and the os module
 
