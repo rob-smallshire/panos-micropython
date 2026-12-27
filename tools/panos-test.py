@@ -48,6 +48,7 @@ FPU_TRAP_EXPECTED = {
     # py/formatfloat.c compares it with 10**309, which overflows, and the NS32081 always traps on overflow.
     "float/float2int_fp30_intbig.py", "float/float_format_accuracy.py", "float/math_constants_extra.py",
     "float/math_domain_special.py", "float/math_fun_special.py", "float/math_isclose.py",
+    "float/float2int_doubleprec_intbig.py",
 }
 FPU_TRAP_TEXT = "*** Exception: Floating point error trap"
 
@@ -66,6 +67,12 @@ LINK_COMMAND = "link micropy mpy,PanosLib:pcc,c,pas -biglink -map"
 
 # Tests whose output differs on Panos for a reason that is not a fault of the compiler or the port, with the reason.
 # They are run, and reported as "known" when they differ.
+# Tests that need longer than --timeout on a 6 MHz NS32016, in emulated seconds. Each was timed in full.
+SLOW_TESTS = {
+    "basics/builtin_pow3_intbig.py": 4 * 3600,  # three 1000-bit modular powers: passes in 2771 s
+    "float/float2int_doubleprec_intbig.py": 2 * 3600,  # int(2.0**i) and bin() up to 2**1023: traps at 1934 s
+}
+
 KNOWN_DIFFERENCES = {
     "basics/string_strip.py": "prints NUL, which Panos's stdout shows as [00] (acorn-32016-notes panos/screen.md)",
     "basics/string_upperlow.py": "prints tab, VT and FF, which Panos's stdout expands or shows as [0B], [0C]",
@@ -227,7 +234,7 @@ def main():
             label = str(test_filepath.relative_to(TESTS_DIRPATH)) if test_filepath.is_relative_to(TESTS_DIRPATH) \
                 else str(test_filepath)
             expected = host_output(test_filepath)
-            text, at_prompt, seconds = panos.run(f"micropy {name}-py", timeout=arguments.timeout)
+            text, at_prompt, seconds = panos.run(f"micropy {name}-py", timeout=max(arguments.timeout, SLOW_TESTS.get(label, 0)))
             actual = normalise(text, f"{name}-py")
             if not at_prompt:
                 outcome = "timeout"
