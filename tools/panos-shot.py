@@ -5,7 +5,8 @@
 
 For what a script draws through the beeb module, which a test of its text can't see. Links MicroPython as
 tools/panos-test.py does (and with its disc), runs each script with `micropy`, then saves the frame as
-OUT/NAME.png, at 640 by 512 so that it looks as on a monitor, and prints what the script printed.
+OUT/NAME.png, at 640 by 512 so that it looks as on a monitor, and prints what the script printed and the state
+of each sound channel that isn't silent, as the script left it.
 """
 
 import argparse
@@ -53,6 +54,9 @@ def main():
             state = "" if at_prompt else " (still running)"
             print(f"== {script_filepath.name}: {seconds:.1f} s{state}, {png_filepath}")
             print(text.rstrip())
+            for channel in panos.console._bbc.sound.state().channels:
+                if not channel.is_silent:
+                    print(f"  sound channel {channel.mos_channel}: {channel}")
     finally:
         panos.stop()
 

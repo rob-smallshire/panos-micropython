@@ -6,6 +6,10 @@
 //   beeb.mode(n), cls(), clg(), colour(c), gcol(action, c), plot(k, x, y), move(x, y), draw(x, y)
 //   beeb.inkey(cs) -> key or -1                 BASIC's INKEY: a key within cs centiseconds; inkey(-n) asks
 //                                               whether the key of internal number n is down, True or False
+//   beeb.sound(channel, amplitude, pitch, duration)                    BASIC's SOUND: OSWORD 7
+//   beeb.envelope(n, t, pi1, pi2, pi3, pn1, pn2, pn3, aa, ad, as_, ar, ala, ald)  BASIC's ENVELOPE: OSWORD 8
+//   beeb.adval(n) -> int                        BASIC's ADVAL: OSBYTE 128; adval(-6) is the free space in the queue
+//                                               of sound channel 1, as BASIC has it
 //
 // VDU bytes go to Panos's rawvdu: device, which passes every byte on (acorn-32016-notes panos/screen.md); stdout,
 // which print() uses, shows control codes as [16] and the like instead. OSBYTE and OSWORD go through Panos's
@@ -179,6 +183,48 @@ static mp_obj_t beeb_inkey(mp_obj_t time_in) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(beeb_inkey_obj, beeb_inkey);
 
+// sound(channel, amplitude, pitch, duration): OSWORD 7, whose block is the four as 16-bit words, low byte first. As
+// in BASIC, channel can be &HSFC (hold, synchronise, flush, channel), and amplitude -15 to 0 is a volume, 1 to 16 an
+// envelope.
+static mp_obj_t beeb_sound(size_t n_args, const mp_obj_t *args) {
+    unsigned char block[8];
+    for (size_t i = 0; i < 4; i++) {
+        mp_int_t value = mp_obj_get_int(args[i]);
+        block[2 * i] = value & 0xff;
+        block[2 * i + 1] = (value >> 8) & 0xff;
+    }
+    vdu_flush();
+    if (OSWord(7, block) < 0) {
+        mp_raise_OSError(MP_EIO);
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(beeb_sound_obj, 4, 4, beeb_sound);
+
+// envelope(n, t, pi1, pi2, pi3, pn1, pn2, pn3, aa, ad, as_, ar, ala, ald): OSWORD 8, whose block is the fourteen as
+// bytes. Negative values, such as a falling pitch or amplitude, go as their two's complement, as in BASIC.
+static mp_obj_t beeb_envelope(size_t n_args, const mp_obj_t *args) {
+    unsigned char block[14];
+    for (size_t i = 0; i < 14; i++) {
+        block[i] = mp_obj_get_int(args[i]) & 0xff;
+    }
+    vdu_flush();
+    if (OSWord(8, block) < 0) {
+        mp_raise_OSError(MP_EIO);
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(beeb_envelope_obj, 14, 14, beeb_envelope);
+
+// adval(n): OSBYTE 128 with X = n, giving X + 256 * Y. For n from -1 to -9, the number of bytes in an input buffer or
+// the free space in an output buffer: -5 to -8 are the queues of sound channels 0 to 3.
+static mp_obj_t beeb_adval(mp_obj_t n_in) {
+    unsigned x, y;
+    osbyte(128, mp_obj_get_int(n_in) & 0xff, 0, &x, &y);
+    return MP_OBJ_NEW_SMALL_INT((x & 0xff) | (y & 0xff) << 8);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(beeb_adval_obj, beeb_adval);
+
 static const mp_rom_map_elem_t beeb_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_beeb) },
     { MP_ROM_QSTR(MP_QSTR_vdu), MP_ROM_PTR(&beeb_vdu_obj) },
@@ -193,6 +239,9 @@ static const mp_rom_map_elem_t beeb_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_move), MP_ROM_PTR(&beeb_move_obj) },
     { MP_ROM_QSTR(MP_QSTR_draw), MP_ROM_PTR(&beeb_draw_obj) },
     { MP_ROM_QSTR(MP_QSTR_inkey), MP_ROM_PTR(&beeb_inkey_obj) },
+    { MP_ROM_QSTR(MP_QSTR_sound), MP_ROM_PTR(&beeb_sound_obj) },
+    { MP_ROM_QSTR(MP_QSTR_envelope), MP_ROM_PTR(&beeb_envelope_obj) },
+    { MP_ROM_QSTR(MP_QSTR_adval), MP_ROM_PTR(&beeb_adval_obj) },
 };
 static MP_DEFINE_CONST_DICT(beeb_module_globals, beeb_module_globals_table);
 

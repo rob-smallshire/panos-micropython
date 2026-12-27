@@ -109,9 +109,13 @@ to the BBC Micro itself, for a program that wants its screen, sound or keyboard:
 | `beeb.osword(a, block)` | any OSWORD, with a bytearray as its parameter block, which it changes in place |
 | `beeb.mode`, `cls`, `clg`, `colour`, `gcol`, `plot`, `move`, `draw` | as in BBC BASIC |
 | `beeb.inkey(cs)` | as BASIC's `INKEY`: a key within `cs` centiseconds, or -1; `inkey(-n)` is whether that key is down |
+| `beeb.sound(channel, amplitude, pitch, duration)` | as BASIC's `SOUND` (OSWORD 7), channel `&HSFC` included |
+| `beeb.envelope(n, t, pi1, pi2, pi3, pn1, pn2, pn3, aa, ad, as_, ar, ala, ald)` | as BASIC's `ENVELOPE` (OSWORD 8) |
+| `beeb.adval(n)` | as BASIC's `ADVAL` (OSBYTE 128): `adval(-5)` to `adval(-8)` are the free space in the sound queues |
 
-`ports/panos/examples/beeb_lines.py` draws with it. `tools/panos-shot.py` runs scripts on emulated Panos and saves
-a picture of the screen after each. A program that changes OSBYTE 4, 225 or 229 (cursor keys, function keys,
+`ports/panos/examples/beeb_lines.py` draws with it, and `beeb_sound.py` plays three notes.
+`tools/panos-shot.py` runs scripts on emulated Panos and saves a picture of the screen after each, and prints the
+state of the sound chip. OSBYTE 21 (`beeb.osbyte(21, 4 + channel)`) stops a channel's sound. A program that changes OSBYTE 4, 225 or 229 (cursor keys, function keys,
 ESCAPE) must put them back before it ends. The module is on Panos only, not in the host build.
 
 ## Limits of the port, for now
