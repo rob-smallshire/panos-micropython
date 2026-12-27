@@ -45,6 +45,15 @@ static void panos_file_print(const mp_print_t *print, mp_obj_t self_in, mp_print
     mp_printf(print, "<io.%s %p>", mp_obj_get_type_str(self_in), self->file);
 }
 
+// The error for an OSError: errno if it is one of MicroPython's, which PCC's library uses where it can, FALLBACK
+// if there is none, and EIO for anything else, such as a Panos error code (negative) that the library passed on.
+static int file_error(int fallback) {
+    if (errno == 0) {
+        return fallback;
+    }
+    return errno > 0 && errno < 128 ? errno : MP_EIO;
+}
+
 static mp_uint_t panos_file_read(mp_obj_t self_in, void *buf, mp_uint_t size, int *errcode) {
     panos_file_obj_t *self = MP_OBJ_TO_PTR(self_in);
     check_open(self);
@@ -56,7 +65,7 @@ static mp_uint_t panos_file_read(mp_obj_t self_in, void *buf, mp_uint_t size, in
     size_t count = fread(buf, 1, size, self->file);
     if (count < size && ferror(self->file)) {
         clearerr(self->file);
-        *errcode = errno ? errno : MP_EIO;
+        *errcode = file_error(MP_EIO);
         return MP_STREAM_ERROR;
     }
     return count;
@@ -73,7 +82,7 @@ static mp_uint_t panos_file_write(mp_obj_t self_in, const void *buf, mp_uint_t s
     size_t count = fwrite(buf, 1, size, self->file);
     if (count < size) {
         clearerr(self->file);
-        *errcode = errno ? errno : MP_EIO;
+        *errcode = file_error(MP_EIO);
         return MP_STREAM_ERROR;
     }
     return count;
@@ -85,7 +94,7 @@ static mp_uint_t panos_file_ioctl(mp_obj_t self_in, mp_uint_t request, uintptr_t
         case MP_STREAM_FLUSH:
             check_open(self);
             if (fflush(self->file) != 0) {
-                *errcode = errno ? errno : MP_EIO;
+                *errcode = file_error(MP_EIO);
                 return MP_STREAM_ERROR;
             }
             return 0;
@@ -94,7 +103,7 @@ static mp_uint_t panos_file_ioctl(mp_obj_t self_in, mp_uint_t request, uintptr_t
             struct mp_stream_seek_t *seek = (struct mp_stream_seek_t *)arg;
             errno = 0;
             if (fseek(self->file, seek->offset, seek->whence) != 0) {
-                *errcode = errno ? errno : MP_EINVAL;
+                *errcode = file_error(MP_EINVAL);
                 return MP_STREAM_ERROR;
             }
             self->last = LAST_NONE;
@@ -174,7 +183,7 @@ mp_obj_t mp_builtin_open(size_t n_args, const mp_obj_t *args, mp_map_t *kwargs) 
     errno = 0;
     self->file = fopen(name, c_mode);
     if (self->file == NULL) {
-        mp_raise_OSError(errno ? errno : MP_ENOENT);
+        mp_raise_OSError(file_error(MP_ENOENT));
     }
     return MP_OBJ_FROM_PTR(self);
 
