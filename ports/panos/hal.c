@@ -7,9 +7,11 @@
 
 #ifdef __panos__
 // On Panos, stdin waits for a whole line, which Panos echoes and lets the user edit; MicroPython's line editor
-// would then echo it a second time. The device rawkb: gives each key at once, unechoed (acorn-32016-notes,
-// panos/keyboard.md), and the line editor does the rest, drawing with VDU codes through rawvdu:.
-static FILE *keyboard_stream;
+// would then echo it a second time. Keys come instead from the MOS's OSBYTE 129, at once and unechoed, as CambZ
+// reads them (acorn-32016-notes, panos/keyboard.md); the device rawkb: gives nothing until RETURN
+// (acorn-32016-notes#38). The line editor does the rest, drawing with VDU codes through rawvdu:.
+#include <panos.h>
+
 static FILE *screen_stream;
 
 static void screen_write(const char *data, size_t length) {
@@ -43,27 +45,33 @@ void mp_hal_erase_line_from_cursor(unsigned int n_chars_to_erase) {
 
 int mp_hal_stdin_rx_chr(void) {
     #ifdef __panos__
-    if (keyboard_stream == NULL) {
-        keyboard_stream = fopen("rawkb:", "r");
-    }
-    if (keyboard_stream != NULL) {
-        int key = getc(keyboard_stream);
-        if (key == EOF) {
-            return 4;
+    unsigned int r1, r2;
+    int carry;
+    int key;
+    OSByte(&r1, &r2, &carry, 229, 1, 0);        // ESCAPE as a key while waiting for one
+    for (;;) {
+        OSByte(&r1, &r2, &carry, 129, 0xff, 0x7f);  // a key, waiting at most 327 seconds
+        if (carry) {
+            OSByte(&r1, &r2, &carry, 126, 0, 0);    // an ESCAPE condition: acknowledge it
+            key = 27;
+            break;
         }
-        if (key == 27) {
-            // ESCAPE interrupts, as CTRL-C does
-            return 3;
+        if (r2 == 0) {
+            key = r1 & 0xff;
+            break;
         }
-        return key;
     }
-    #endif
+    OSByte(&r1, &r2, &carry, 229, 0, 0);
+    // ESCAPE interrupts, as CTRL-C does
+    return key == 27 ? 3 : key;
+    #else
     int c = getchar();
     if (c == EOF) {
         // The end of input ends the REPL as Ctrl-D does.
         return 4;
     }
     return c;
+    #endif
 }
 
 mp_uint_t mp_hal_stdout_tx_strn(const char *str, size_t len) {

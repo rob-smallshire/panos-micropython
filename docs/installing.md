@@ -14,7 +14,7 @@ Each build is its own program, so any of them can be installed beside the others
 | `micropy` | extra | 442 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
 | `mpfloat` | float | 341 KB | MicroPython's core features, floats in double precision, integers of any size and files |
 | `mpcore` | core | 287 KB | as `mpfloat`, without floats |
-| `mpminimal` | minimal | 246 KB | the language alone: no floats, files, big integers or `%` formatting |
+| `mpminimal` | minimal | 247 KB | the language alone: no floats, files, big integers or `%` formatting |
 
 Every build has the `beeb` module and the examples: `lines-py`, `sound-py`, `point-py`, `logo-py`.
 

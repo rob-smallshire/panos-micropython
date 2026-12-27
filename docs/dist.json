@@ -36,7 +36,7 @@
   {
    "build": "minimal",
    "program": "mpminimal",
-   "kilobytes": 246,
+   "kilobytes": 247,
    "ssds": [
     "micropython-1_29_0-1-minimal-1.ssd",
     "micropython-1_29_0-1-minimal-2.ssd"

@@ -96,7 +96,7 @@ Each build is its own program, so all four can be installed side by side:
 | `micropy` | extra | 442 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
 | `mpfloat` | float | 341 KB | MicroPython's core features, floats in double precision, integers of any size and files |
 | `mpcore` | core | 287 KB | as `mpfloat`, without floats |
-| `mpminimal` | minimal | 246 KB | the language alone: no floats, files, big integers or `%` formatting |
+| `mpminimal` | minimal | 247 KB | the language alone: no floats, files, big integers or `%` formatting |
 
 Each starts in 10 to 16 seconds at 6 MHz, most of it loading the program, and needs 1 MB of 32016 memory.
 
