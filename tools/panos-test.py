@@ -32,6 +32,29 @@ PRESET = "model-b-plus-32016-copro"
 # Which build of ports/panos: make VARIANT=... (see its Makefile)
 VARIANT = os.environ.get("VARIANT", "minimal")
 
+# Tests that stop with "Floating point error trap" on Panos because they compute with infinity or NaN: the NS32081
+# traps on any arithmetic, comparison, negation or float<->double conversion of them (PCC's README, "Mathematical
+# functions"). Each was checked by hand. Such a test is reported as "trap" if its output matches the host's up to the
+# trap; one that traps and isn't listed here fails.
+FPU_TRAP_EXPECTED = {
+    "float/builtin_float_abs.py", "float/builtin_float_hash.py", "float/builtin_float_pow.py", "float/complex1.py",
+    "float/float1.py", "float/float_array.py", "float/float_format_ints.py", "float/float_parse.py",
+    "float/float_struct_e.py", "float/float_struct_e_doubleprec.py", "float/float_struct_e_fp30.py",
+    "float/inf_nan_arith.py", "float/math_constants.py", "float/math_domain.py", "float/math_domain_python311.py",
+    "float/math_fun_bool.py", "float/string_format.py", "float/string_format_modulo.py",
+    "float/string_format_modulo2.py", "float/string_format_modulo2_intbig.py",
+}
+FPU_TRAP_TEXT = "*** Exception: Floating point error trap"
+
+
+def traps_after_same_output(actual, expected):
+    """True if ACTUAL is EXPECTED's first lines, and then the FPU's trap."""
+    if FPU_TRAP_TEXT not in actual:
+        return False
+    before = actual[:actual.index(FPU_TRAP_TEXT)]
+    return expected.startswith(before)
+
+
 # -biglink gives the linker the most workspace: without it, the core variant can fail with "insufficient memory
 # available". -map writes micropy-map, the link map, to the disc.
 LINK_COMMAND = "link micropy mpy,PanosLib:pcc,c,pas -biglink -map"
@@ -207,6 +230,8 @@ def main():
                 outcome = "pass"
             elif label in KNOWN_DIFFERENCES:
                 outcome = "known"
+            elif label in FPU_TRAP_EXPECTED and traps_after_same_output(actual, expected):
+                outcome = "trap"
             else:
                 outcome = "fail"
             (work_dirpath / "outputs" / f"{name.split('.')[-1]}.txt").write_text(
@@ -227,7 +252,7 @@ def main():
     for result in results:
         if result["outcome"] == "known":
             print(f"known difference: {result['test']}: {KNOWN_DIFFERENCES[result['test']]}")
-    sys.exit(0 if counts.get("pass", 0) + counts.get("known", 0) == len(results) else 1)
+    sys.exit(0 if counts.get("pass", 0) + counts.get("known", 0) + counts.get("trap", 0) == len(results) else 1)
 
 
 if __name__ == "__main__":

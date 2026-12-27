@@ -41,7 +41,7 @@ ifeq ($(SANITIZE),1)
 # As MicroPython's CI has them (tools/ci.sh), and without clang's pointer-overflow check, which upstream's code trips
 # harmlessly (a zero offset added to a null pointer, in py/bc.c).
 SANITIZERS = -fsanitize=address,undefined -fno-sanitize=nonnull-attribute,pointer-overflow \
-	-fsanitize-address-use-after-return=never
+	-fsanitize-address-use-after-return=never -fsanitize-ignorelist=$(PORT_DIRPATH)/sanitize-ignore.txt
 CFLAGS += $(SANITIZERS) -fno-omit-frame-pointer -fno-sanitize-recover=undefined -DMP_ASAN=1 -DMP_UBSAN=1
 LDFLAGS += $(SANITIZERS)
 endif

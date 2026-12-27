@@ -1,0 +1,7 @@
+# Functions that the address sanitizer must not check, in the host build with SANITIZE=1.
+#
+# The garbage collector scans the stack conservatively, which reads red zones. py/gc.c marks gc_get_ptr
+# no_sanitize_address only when __GNUC__ is 4.8 or later, and clang calls itself GCC 4.2, so with clang it is done here.
+[address]
+fun:gc_get_ptr
+fun:gc_collect_root
