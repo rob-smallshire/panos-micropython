@@ -16,6 +16,7 @@ Everything here has been run only in emulation, in [Beebium](https://pypi.org/pr
 | `ports/panos/variants/` | how much of MicroPython to build: `minimal`, `core` (with integers of any size), `float`, `extra` (more of the language, and extmod's `json`, `re`, `binascii`, `heapq`, `random` ...) |
 | `tools/pcc-cc` | runs `panos-pcc` with the gcc-style command lines that MicroPython's Makefiles give |
 | `tools/panos-test.py` | links MicroPython on emulated Panos, runs tests there, and compares them with the host build |
+| `tools/panos-shot.py` | runs scripts on emulated Panos and saves a picture of the screen |
 | `tools/panos-profile.py`, `tools/panos-map.py` | a profile by function, from samples of the 32016's program counter |
 | `tests/pcc/` | small C programs that showed faults in PCC, its library, or Panos |
 
@@ -46,7 +47,7 @@ VARIANT=core uv run python tools/panos-test.py --passed micropython/tests/result
 ```
 
 `panos-test.py` makes a hard disc from the one in Beebium's preset. It puts PCC's library and MicroPython's objects
-on it, links them with `link micropy mpy,PanosLib:pcc,c,pas -biglink -map`, and runs each test as `micropy NAME-py`.
+on it, links them with `link micropy mpy,PanosLib:pcc,panos,c,pas -biglink -map`, and runs each test as `micropy NAME-py`.
 It compares the output with the host build's. Outputs and `results.json` go to `build/panos-test`.
 
 A test that passes on the host and fails on Panos points to the compiler, its library, or the port. The tests that
@@ -89,11 +90,36 @@ minutes, so the test driver gives it and one other test longer than the rest.
 Startup takes about 10 s, mostly loading the 250 KB program; about 16 s for the extra variant, which is 456 KB. A loop at module level takes about 5 ms an iteration at
 the real machine's 6 MHz.
 
+## Files and the os module
+
+`open()` works as in CPython for the modes `r`, `w`, `a` and `+`, text or binary, on C's stdio. Names are Panos's:
+`data-txt` is `data` in the directory `_txt`, and directories are separated by `.`, as in `adfs::0.$.work.data-txt`.
+A small `os` module has `remove`, `unlink`, `rename`, `getenv` and `system`. There is no `os.listdir` or `os.stat`:
+PCC's library has no way to read a directory.
+
+## The beeb module
+
+Python's `print` goes to Panos's stdout, which shows control codes as `[16]` and the like. The `beeb` module talks
+to the BBC Micro itself, for a program that wants its screen, sound or keyboard:
+
+| | |
+|---|---|
+| `beeb.vdu(*args)` | bytes to the VDU drivers, through Panos's `rawvdu:`: an int is one byte, a str or bytes all of its bytes, as BASIC's `VDU` |
+| `beeb.osbyte(a, x=0, y=0)` | any OSBYTE of the BBC Micro's MOS; gives `(x, y)` after it |
+| `beeb.osword(a, block)` | any OSWORD, with a bytearray as its parameter block, which it changes in place |
+| `beeb.mode`, `cls`, `clg`, `colour`, `gcol`, `plot`, `move`, `draw` | as in BBC BASIC |
+| `beeb.inkey(cs)` | as BASIC's `INKEY`: a key within `cs` centiseconds, or -1; `inkey(-n)` is whether that key is down |
+
+`ports/panos/examples/beeb_lines.py` draws with it. `tools/panos-shot.py` runs scripts on emulated Panos and saves
+a picture of the screen after each. A program that changes OSBYTE 4, 225 or 229 (cursor keys, function keys,
+ESCAPE) must put them back before it ends. The module is on Panos only, not in the host build.
+
 ## Limits of the port, for now
 
-- No files: `open()` raises an error. Scripts given on the command line are read with stdio.
-- Output goes through Panos's stdout, which shows control codes as `[00]` and the like. Whether it should go to
-  `rawvdu:`, so that Python can drive the BBC Micro's screen, is still to be decided.
-- Infinity and NaN stop the program (see above).
+- No `os.listdir` or `os.stat`. Opening a file with `a` empties it, until PCC's library is fixed
+  (`tests/pcc/fopen-append.c`).
+- `print` goes through Panos's stdout, which shows control codes as `[00]` and the like; use `beeb.vdu` for the
+  screen.
+- Infinity and NaN stop the program (see above), until PCC's coming `--ieee` option.
 - Non-local return and the garbage collector's scan of registers use setjmp, with no NS32000 assembly.
 - A module name of 75 or more characters crashes Panos when it is looked for (acorn-32016-notes issue 33).

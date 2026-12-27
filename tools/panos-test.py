@@ -63,7 +63,7 @@ def traps_after_same_output(actual, expected):
 
 # -biglink gives the linker the most workspace: without it, the core variant can fail with "insufficient memory
 # available". -map writes micropy-map, the link map, to the disc.
-LINK_COMMAND = "link micropy mpy,PanosLib:pcc,c,pas -biglink -map"
+LINK_COMMAND = "link micropy mpy,PanosLib:pcc,panos,c,pas -biglink -map"
 
 # Tests whose output differs on Panos for a reason that is not a fault of the compiler or the port, with the reason.
 # They are run, and reported as "known" when they differ.

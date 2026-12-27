@@ -45,6 +45,11 @@
 #define MP_WEAK
 #endif
 
+// The beeb module (modbeeb.c): VDU, OSBYTE and OSWORD on the BBC Micro, on Panos only
+#ifndef MICROPY_PY_BEEB
+#define MICROPY_PY_BEEB (1)
+#endif
+
 // printf and the like are the C library's, as in the Unix port: PCC's on Panos, the host's on the host
 #define MICROPY_USE_INTERNAL_PRINTF (0)
 
