@@ -45,6 +45,9 @@
 #define MP_WEAK
 #endif
 
+// printf and the like are the C library's, as in the Unix port: PCC's on Panos, the host's on the host
+#define MICROPY_USE_INTERNAL_PRINTF (0)
+
 // Panos has no POSIX error numbers, so MicroPython's own are used, on the host too so that output is the same.
 #define MICROPY_USE_INTERNAL_ERRNO  (1)
 
