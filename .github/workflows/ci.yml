@@ -1,0 +1,130 @@
+# MicroPython for Panos: test every build on the host and on emulated Panos; on a tag, make the discs, install
+# from them in emulation, and publish them as the tag's release.
+#
+# The jobs run in Debian trixie: Beebium's server wheels need glibc 2.41, newer than GitHub's Ubuntu runners have.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      dist:
+        description: "Also make the discs and install from them"
+        type: boolean
+        default: false
+
+env:
+  PCC_VERSION: "0.5.5"
+
+jobs:
+  test:
+    name: test ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    container: python:3.13-trixie
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [minimal, core, float, extra]
+    steps:
+      - name: Let git work in the checkout, which the container's user doesn't own
+        run: git config --global --add safe.directory '*'
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@v6
+      - name: Install Beebium and the tools
+        run: uv sync
+      - name: Fetch PCC
+        run: tools/fetch-pcc.sh "$PCC_VERSION" linux-x86_64
+      - name: Test on the host, then on emulated Panos
+        run: tools/test-variant.sh ${{ matrix.variant }} build/test-${{ matrix.variant }}
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-${{ matrix.variant }}
+          path: |
+            build/test-${{ matrix.variant }}/*.log
+            build/test-${{ matrix.variant }}/panos/results.json
+            build/test-${{ matrix.variant }}/panos/outputs
+          if-no-files-found: ignore
+
+  dist:
+    name: discs
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.dist
+    runs-on: ubuntu-latest
+    container: python:3.13-trixie
+    timeout-minutes: 300
+    steps:
+      - name: Let git work in the checkout, which the container's user doesn't own
+        run: git config --global --add safe.directory '*'
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@v6
+      - name: Install Beebium and the tools
+        run: uv sync
+      - name: Fetch PCC
+        run: tools/fetch-pcc.sh "$PCC_VERSION" linux-x86_64
+      - name: Build every build for Panos
+        run: for v in extra float core minimal; do make -C ports/panos TARGET=panos VARIANT=$v -j4; done
+      - name: Link them on emulated Panos
+        run: uv run python tools/panos-link.py extra float core minimal
+      - name: Make the discs
+        run: uv run python tools/make-dist.py
+      - name: Check that the README matches the discs
+        run: uv run python tools/generate_readme.py --check
+      - name: Install from every disc in emulation
+        run: uv run python tools/check-dist.py > build/check-dist.log 2>&1 || { tail -40 build/check-dist.log; exit 1; }
+      - name: Keep the discs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Keep the install log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-dist-log
+          path: build/check-dist.log
+          if-no-files-found: ignore
+
+  release:
+    name: release
+    needs: dist
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Check that the tag is the discs' version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('docs/dist.json'))['version'])")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME is not v$version, the version in docs/dist.json" >&2
+            exit 1
+          fi
+          test -f "docs/releases/$GITHUB_REF_NAME.md" || {
+            echo "No release notes: write docs/releases/$GITHUB_REF_NAME.md" >&2
+            exit 1
+          }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "MicroPython $version for Panos" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md" \
+            --verify-tag

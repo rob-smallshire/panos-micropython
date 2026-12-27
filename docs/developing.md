@@ -18,7 +18,10 @@ Everything here has been run only in emulation, not on real hardware.
 | `tools/pcc-cc` | runs `panos-pcc` with the gcc-style command lines that MicroPython's Makefiles give |
 | `tools/panos-test.py` | links MicroPython on emulated Panos, runs tests there, and compares them with the host build |
 | `tools/panos-shot.py` | runs scripts on emulated Panos and saves a picture of the screen |
+| `tools/test-variant.sh` | runs one build's tests on the host and then on emulated Panos, as CI does |
 | `tools/panos-link.py`, `tools/make-dist.py`, `tools/check-dist.py` | link the programs, make the discs and archive in `dist/`, and install from the discs in emulation |
+| `tools/fetch-pcc.sh` | downloads a release of PCC into `tools/pcc` |
+| `.github/workflows/ci.yml`, `docs/releases/` | CI, and the notes for each release (see below) |
 | `panos/` | the readmes that go on the discs and in the archive |
 | `README.md.j2`, `docs/installing.md.j2`, `tools/generate_readme.py` | the README and the installing guide, made with the version, the discs and the example code (see below) |
 | `tools/svg-to-beeb.py` | an SVG as a program that draws it with the beeb module |
@@ -41,7 +44,10 @@ linked on Panos, by Acorn's linker. `tools/panos-test.py` does that.
 
 ## Testing
 
-First run MicroPython's own tests against the host build, and then the ones that pass there on Panos:
+`tools/test-variant.sh VARIANT` runs MicroPython's own tests against the host build, and then the ones that pass
+there on Panos, with the test directories that suit the build. It leaves out the tests that import `unittest`, which
+the port doesn't have. It exits non-zero if a test fails on Panos that passes on the host and isn't a known
+difference. Results go to `build/test-VARIANT`. By hand, for core:
 
 ```sh
 uv sync
@@ -132,6 +138,25 @@ in Cambridge Chess and CambZ.
 Large 32016 Second Processor, the Cambridge Workstation's 10 MHz board with ADFS 1.30 (Beebium preset
 `model-b-plus-large-32016-copro`), running each build from the floppy and from the hard disc. The zip has not been
 tried, as Beebium has no file server set up for Panos.
+
+## CI and releases
+
+`.github/workflows/ci.yml` runs `tools/test-variant.sh` for all four builds on every push to master and every pull
+request, in parallel, with the PCC release that `PCC_VERSION` names. The jobs run in a Debian trixie container,
+because Beebium's server wheels need glibc 2.41.
+
+A tag `vVERSION` goes on to make the discs, check that the README matches them, install from every disc in
+emulation, and publish the discs as the tag's release. Running the workflow by hand with "Also make the discs" does
+all but the release and keeps the discs as an artifact.
+
+To make a release:
+
+1. Raise `MICROPY_PANOS_RELEASE` in `ports/panos/mpconfigport.h`, or set it back to 1 for a new MicroPython.
+2. Make the discs locally (above), so that `docs/dist.json` and the README have the new version, and commit them.
+3. Write the release notes as `docs/releases/vVERSION.md`, and commit them.
+4. Tag and push: `git tag v1.29.0-2 && git push origin master v1.29.0-2`.
+
+The release job fails if the tag isn't the version in `docs/dist.json`, or if there are no notes for it.
 
 ## Files and the os module
 
