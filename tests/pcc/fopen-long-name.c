@@ -1,4 +1,4 @@
-// PCC library or Panos: fopen("rb") of a file that doesn't exist, with a long name, stops the program with
+// Fixed in PCC d11169e2d0 (the library refuses the name). Panos: fopen("rb") of a file that doesn't exist, with a long name, stops the program with
 // "+++ Panos internal error: Address translation trap (or null procedure called)" instead of giving NULL.
 // In emulation, 70 characters give NULL and 75 crash, on DFS and ADFS alike. MicroPython's import of a module with a
 // 100-character name meets it (tests/stress/qstr_limit.py).

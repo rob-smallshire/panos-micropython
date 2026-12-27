@@ -1,4 +1,4 @@
-// PCC 0.5.0: the second static initialiser of a struct that has a bit-field and a flexible array member loses the
+// Fixed in PCC after 0.5.0. PCC 0.5.0: the second static initialiser of a struct that has a bit-field and a flexible array member loses the
 // bit-field's storage unit, so every member after it lands 4 bytes early. MicroPython's qstr pools are such structs.
 //
 // Expected output:  x 0 1 7 / y 2 1 3
