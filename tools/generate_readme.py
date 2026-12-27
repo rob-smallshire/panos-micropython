@@ -58,7 +58,8 @@ def undocumented_beeb_functions():
     source = BEEB_SOURCE_FILEPATH.read_text()
     names = re.findall(r"MP_ROM_QSTR\(MP_QSTR_(\w+)\), MP_ROM_PTR", source)
     document = BEEB_DOCUMENT_FILEPATH.read_text()
-    return [name for name in names if f"`{name}(" not in document]
+    # A function as `name(...)`; a submodule, such as sprites, as `name.function(...)`
+    return [name for name in names if f"`{name}(" not in document and f"`{name}." not in document]
 
 
 def main(argv):
