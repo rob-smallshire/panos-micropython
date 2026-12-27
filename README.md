@@ -70,22 +70,22 @@ uv run beebium-console stop
 
 ## Results so far, in emulation
 
-| variant | tests that pass on the host | on Panos, with PCC 0.5.4 |
+| variant | tests that pass on the host | on Panos, with PCC 0.5.5 |
 |---|---|---|
 | minimal | 292 (`basics`) | 290 pass, 2 known console differences |
-| core | 501 (`basics`, `micropython`, `misc`, `stress`) | 498 pass, 3 known console differences |
-| float | 558 (the same, and `float`) | 535 pass, 3 console differences, 20 stop at inf or NaN |
-| extra | 730 (the same, and `extmod`) | 698 pass, 5 console differences, 27 stop at inf or NaN |
+| core | 513 (`basics`, `micropython`, `misc`, `stress`, `io`) | 510 pass, 3 known console differences |
+| float | 570 (the same, and `float`) | 567 pass, 3 known console differences |
+| extra | 743 (the same, and `extmod`) | 737 pass, 6 known differences |
 
-The NS32081 traps on any arithmetic or comparison with infinity or NaN, so a Python program that makes one stops with
-"Floating point error trap". In the 20 float tests that stop this way, the output matches the host's up to the
-trap. It also traps on overflow, which IEEE hardware turns into infinity, so `print(1e308)` stops too: to find the
-decimal exponent, MicroPython's float formatting compares the number with 10**309. In the extra variant, `-math.inf`
-anywhere in a program stops it before it starts, as the compiler folds the constant. Whether to make inf and NaN
-work, with checks in MicroPython's float code, is still to be decided.
+The known differences are control codes, which Panos's stdout shows as `[00]` and the like, and, in extra,
+`help('modules')`, which lists `beeb`.
+
+The NS32081 traps on any arithmetic or comparison with infinity or NaN, and on overflow. The float and extra variants
+are compiled with PCC's `--ieee` option, which does float arithmetic in helpers that give IEEE results instead, so
+infinity, NaN and overflow behave as on the host. Denormal numbers become zero, which no test notices.
 
 Big integers are slow: `basics/builtin_pow3_intbig.py`, three modular powers of 1000-bit numbers, takes 46 emulated
-minutes, so the test driver gives it and one other test longer than the rest.
+minutes, and `float/float2int_doubleprec_intbig.py` 32, so the test driver gives them longer than the rest.
 
 Startup takes about 10 s, mostly loading the 250 KB program; about 16 s for the extra variant, which is 456 KB. A loop at module level takes about 5 ms an iteration at
 the real machine's 6 MHz.
@@ -116,10 +116,9 @@ ESCAPE) must put them back before it ends. The module is on Panos only, not in t
 
 ## Limits of the port, for now
 
-- No `os.listdir` or `os.stat`. Opening a file with `a` empties it, until PCC's library is fixed
-  (`tests/pcc/fopen-append.c`).
+- No `os.listdir` or `os.stat`.
 - `print` goes through Panos's stdout, which shows control codes as `[00]` and the like; use `beeb.vdu` for the
   screen.
-- Infinity and NaN stop the program (see above), until PCC's coming `--ieee` option.
+- Denormal floats become zero (see above).
 - Non-local return and the garbage collector's scan of registers use setjmp, with no NS32000 assembly.
 - A module name of 75 or more characters crashes Panos when it is looked for (acorn-32016-notes issue 33).

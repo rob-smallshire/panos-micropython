@@ -32,35 +32,6 @@ PRESET = "model-b-plus-32016-copro"
 # Which build of ports/panos: make VARIANT=... (see its Makefile)
 VARIANT = os.environ.get("VARIANT", "minimal")
 
-# Tests that stop with "Floating point error trap" on Panos because they compute with infinity or NaN: the NS32081
-# traps on any arithmetic, comparison, negation or float<->double conversion of them (PCC's README, "Mathematical
-# functions"). Each was checked by hand. Such a test is reported as "trap" if its output matches the host's up to the
-# trap; one that traps and isn't listed here fails.
-FPU_TRAP_EXPECTED = {
-    "float/builtin_float_abs.py", "float/builtin_float_hash.py", "float/builtin_float_pow.py", "float/complex1.py",
-    "float/float1.py", "float/float_array.py", "float/float_format_ints.py", "float/float_parse.py",
-    "float/float_struct_e.py", "float/float_struct_e_doubleprec.py", "float/float_struct_e_fp30.py",
-    "float/inf_nan_arith.py", "float/math_constants.py", "float/math_domain.py", "float/math_domain_python311.py",
-    "float/math_fun_bool.py", "float/string_format.py", "float/string_format_modulo.py",
-    "float/string_format_modulo2.py", "float/string_format_modulo2_intbig.py",
-    # From the extra variant on. math.log2(0) and the like make -inf before MicroPython raises ValueError, and the
-    # compiler folds -math.inf before anything runs. float_format_accuracy prints a value of 1e308 or more:
-    # py/formatfloat.c compares it with 10**309, which overflows, and the NS32081 always traps on overflow.
-    "float/float2int_fp30_intbig.py", "float/float_format_accuracy.py", "float/math_constants_extra.py",
-    "float/math_domain_special.py", "float/math_fun_special.py", "float/math_isclose.py",
-    "float/float2int_doubleprec_intbig.py",
-}
-FPU_TRAP_TEXT = "*** Exception: Floating point error trap"
-
-
-def traps_after_same_output(actual, expected):
-    """True if ACTUAL is EXPECTED's first lines, and then the FPU's trap."""
-    if FPU_TRAP_TEXT not in actual:
-        return False
-    before = actual[:actual.index(FPU_TRAP_TEXT)]
-    return expected.startswith(before)
-
-
 # -biglink gives the linker the most workspace: without it, the core variant can fail with "insufficient memory
 # available". -map writes micropy-map, the link map, to the disc.
 LINK_COMMAND = "link micropy mpy,PanosLib:pcc,panos,c,pas -biglink -map"
@@ -70,7 +41,7 @@ LINK_COMMAND = "link micropy mpy,PanosLib:pcc,panos,c,pas -biglink -map"
 # Tests that need longer than --timeout on a 6 MHz NS32016, in emulated seconds. Each was timed in full.
 SLOW_TESTS = {
     "basics/builtin_pow3_intbig.py": 4 * 3600,  # three 1000-bit modular powers: passes in 2771 s
-    "float/float2int_doubleprec_intbig.py": 2 * 3600,  # int(2.0**i) and bin() up to 2**1023: traps at 1934 s
+    "float/float2int_doubleprec_intbig.py": 2 * 3600,  # int(2.0**i) and bin() up to 2**1023: passes in 1934 s
 }
 
 KNOWN_DIFFERENCES = {
@@ -79,6 +50,7 @@ KNOWN_DIFFERENCES = {
     "basics/string_format_modulo.py": "prints chr(0) and chr(1), which Panos's stdout shows as [00] and [01]",
     "extmod/json_loads.py": "prints backspace, form feed and tab, which Panos's stdout shows as [08], [0C] and spaces",
     "extmod/re_namedclass.py": "prints tab, which Panos's stdout expands to spaces",
+    "basics/builtin_help.py": "help('modules') lists beeb, which only the Panos build has",
 }
 
 
@@ -264,8 +236,6 @@ def main():
                 outcome = "pass"
             elif label in KNOWN_DIFFERENCES:
                 outcome = "known"
-            elif label in FPU_TRAP_EXPECTED and traps_after_same_output(actual, expected):
-                outcome = "trap"
             else:
                 outcome = "fail"
             (work_dirpath / "outputs" / f"{name.split('.')[-1]}.txt").write_text(
@@ -286,7 +256,7 @@ def main():
     for result in results:
         if result["outcome"] == "known":
             print(f"known difference: {result['test']}: {KNOWN_DIFFERENCES[result['test']]}")
-    sys.exit(0 if counts.get("pass", 0) + counts.get("known", 0) + counts.get("trap", 0) == len(results) else 1)
+    sys.exit(0 if counts.get("pass", 0) + counts.get("known", 0) == len(results) else 1)
 
 
 if __name__ == "__main__":
