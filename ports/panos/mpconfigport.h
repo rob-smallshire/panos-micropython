@@ -31,6 +31,11 @@
 #define MICROPY_HEAP_SIZE           (128 * 1024)
 #endif
 
+// How much of the C stack Python may use, when the variant checks it (the extra variant does)
+#ifndef MICROPY_STACK_LIMIT
+#define MICROPY_STACK_LIMIT         (32 * 1024)
+#endif
+
 #define MICROPY_HW_BOARD_NAME "BBC Micro with 32016 Second Processor"
 #define MICROPY_HW_MCU_NAME "NS32016"
 

@@ -19,6 +19,7 @@ QSTR_GLOBAL_DEPENDENCIES += variants/$(VARIANT)/mpconfigvariant.h
 MICROPY_ROM_TEXT_COMPRESSION ?= 0
 
 include $(TOP)/py/py.mk
+include $(TOP)/extmod/extmod.mk
 
 PORT_DIRPATH := $(abspath .)
 TOOLS_DIRPATH := $(abspath ../../tools)
@@ -56,10 +57,12 @@ SRC_C = \
 	shared/runtime/gchelper_generic.c \
 	shared/runtime/pyexec.c \
 	shared/runtime/stdout_helpers.c \
+	shared/runtime/sys_stdio_mphal.c \
 
-SRC_QSTR += main.c shared/readline/readline.c shared/runtime/pyexec.c
+SRC_QSTR += main.c shared/readline/readline.c shared/runtime/pyexec.c shared/runtime/sys_stdio_mphal.c
 
-OBJ += $(PY_CORE_O)
+# The core, and extmod's modules, which compile to almost nothing unless the variant turns them on
+OBJ += $(PY_O)
 OBJ += $(addprefix $(BUILD)/, $(SRC_C:.c=.o))
 
 ifeq ($(TARGET),panos)

@@ -22,6 +22,10 @@
 
 int main(int argc, char **argv) {
     mp_stack_ctrl_init();
+    #if MICROPY_STACK_CHECK
+    // The same on the host as on Panos, so that a deep recursion fails alike
+    mp_stack_set_limit(MICROPY_STACK_LIMIT);
+    #endif
 
     #if MICROPY_ENABLE_GC
     char *heap = malloc(MICROPY_HEAP_SIZE);
@@ -100,7 +104,16 @@ MP_DEFINE_CONST_FUN_OBJ_KW(mp_builtin_open_obj, 1, mp_builtin_open);
 #endif
 
 void nlr_jump_fail(void *val) {
-    fprintf(stderr, "micropython: uncaught non-local return %p\n", val);
+    // An exception that nothing caught: say what it was, with stdio, as MicroPython's own printing may be what failed.
+    mp_obj_t exception = MP_OBJ_FROM_PTR(val);
+    fprintf(stderr, "micropython: uncaught exception %s", mp_obj_get_type_str(exception));
+    if (mp_obj_is_exception_instance(exception)) {
+        mp_obj_t args = mp_obj_exception_get_value(exception);
+        if (mp_obj_is_str(args)) {
+            fprintf(stderr, ": %s", mp_obj_str_get_str(args));
+        }
+    }
+    fprintf(stderr, "\n");
     exit(1);
 }
 
