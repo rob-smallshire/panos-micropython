@@ -30,6 +30,10 @@ to type, and the last joins the parts. Then:
 >>> print("Hello from the 32016")
 ```
 
+At the `>>>` prompt the cursor keys edit the line: left and right move along it, and up and down bring back the last
+eight lines. DELETE rubs out the character before the cursor, ESCAPE abandons the line, and CTRL-D at an empty prompt
+leaves MicroPython.
+
 `micropy NAME-py` runs a script. In Beebium, choose the preset "Model B+, 32016 Copro (6 MHz)", which has Panos on
 its hard disc. For the other builds, ADFS floppies for the 8 and 10 MHz boards, and a zip for an Econet file
 server, see [Installing](docs/installing.md).
@@ -93,7 +97,7 @@ Each build is its own program, so all four can be installed side by side:
 
 | Program | Build | Size | Has |
 |---|---|---|---|
-| `micropy` | extra | 442 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
+| `micropy` | extra | 443 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
 | `mpfloat` | float | 341 KB | MicroPython's core features, floats in double precision, integers of any size and files |
 | `mpcore` | core | 287 KB | as `mpfloat`, without floats |
 | `mpminimal` | minimal | 247 KB | the language alone: no floats, files, big integers or `%` formatting |

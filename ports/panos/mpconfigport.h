@@ -46,6 +46,10 @@
 #define MICROPY_PANOS_RELEASE "1"
 #define MICROPY_BANNER_MACHINE "Panos port " MICROPY_VERSION_STRING "-" MICROPY_PANOS_RELEASE ", " MICROPY_HW_BOARD_NAME
 
+// The line editor's CTRL keys in every build: on Panos the cursor keys give them (hal.c), for moving along the
+// line and through its history
+#define MICROPY_REPL_EMACS_KEYS     (1)
+
 #ifdef __panos__
 #define MICROPY_PY_SYS_PLATFORM "panos"
 // The screen is the BBC Micro's, which takes VDU codes, not VT100's: the REPL edits lines with hal.c's

@@ -48,7 +48,10 @@ int mp_hal_stdin_rx_chr(void) {
     unsigned int r1, r2;
     int carry;
     int key;
-    OSByte(&r1, &r2, &carry, 229, 1, 0);        // ESCAPE as a key while waiting for one
+    // While waiting for a key: ESCAPE as a key, and the cursor keys and COPY as codes 135 to 139 instead of the
+    // MOS's copy editing, so that they can edit the line and recall earlier ones
+    OSByte(&r1, &r2, &carry, 229, 1, 0);
+    OSByte(&r1, &r2, &carry, 4, 1, 0);
     for (;;) {
         OSByte(&r1, &r2, &carry, 129, 0xff, 0x7f);  // a key, waiting at most 327 seconds
         if (carry) {
@@ -58,10 +61,24 @@ int mp_hal_stdin_rx_chr(void) {
         }
         if (r2 == 0) {
             key = r1 & 0xff;
-            break;
+            if (key != 135) {               // COPY does nothing
+                break;
+            }
         }
     }
+    OSByte(&r1, &r2, &carry, 4, 0, 0);
     OSByte(&r1, &r2, &carry, 229, 0, 0);
+    // The cursor keys as the line editor's CTRL keys (MICROPY_REPL_EMACS_KEYS)
+    switch (key) {
+        case 136:
+            return 2;                       // left: CTRL-B
+        case 137:
+            return 6;                       // right: CTRL-F
+        case 138:
+            return 14;                      // down: CTRL-N, the next line in the history
+        case 139:
+            return 16;                      // up: CTRL-P, the line before
+    }
     // ESCAPE interrupts, as CTRL-C does
     return key == 27 ? 3 : key;
     #else

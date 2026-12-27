@@ -19,6 +19,10 @@ In the directory that holds them:
    micropy              the REPL; CTRL-D leaves it
    micropy lines-py     runs a script; so do sound-py and point-py
 
+At the >>> prompt the cursor keys edit the line: left and right move
+along it, up and down bring back the last eight lines. ESCAPE abandons
+the line.
+
 Starting takes 10 to 16 seconds at 6 MHz, loading the program. Files
 have Panos names: open("notes-txt", "w") is notes in the directory
 _txt on ADFS or a file server. The os module has remove, rename,

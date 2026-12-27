@@ -7,7 +7,7 @@
   {
    "build": "extra",
    "program": "micropy",
-   "kilobytes": 442,
+   "kilobytes": 443,
    "ssds": [
     "micropython-1_29_0-1-extra-1.ssd",
     "micropython-1_29_0-1-extra-2.ssd",
