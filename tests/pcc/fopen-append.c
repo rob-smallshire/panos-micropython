@@ -1,3 +1,4 @@
+// Fixed in PCC 86be3ab9a5 (before 0.5.5).
 // fopen with "a" or "ab" must keep what the file holds, and write at its end (ISO C 7.21.5.3). MicroPython's
 // tests/io open data/file1 with "ab" and close it again without writing, and the file was empty afterwards.
 //

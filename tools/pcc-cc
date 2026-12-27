@@ -90,6 +90,9 @@ def parse(arguments):
             defines.append(argument + value())
         elif argument.startswith(("-D", "-U")):
             defines.append(argument)
+        elif argument == "--ieee":
+            # panos-pcc's IEEE 754 arithmetic: infinities and NaNs instead of the NS32081's traps
+            defines.append(argument)
         elif argument == "-o":
             output_filepath = value()
         elif argument.startswith("-o"):

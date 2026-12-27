@@ -65,6 +65,8 @@ def main():
         for case_filepath, name in names.items():
             linked, at_prompt = panos(f"link {name} pcc,c,pas")
             actual, at_prompt = panos(name, timeout=120)
+            # A DFS floppy holds only a few linked programs: make room for the next
+            panos(f"delete {name}-rif -noconfirm")
             outcome = "pass" if at_prompt and actual.strip() == expected[case_filepath].strip() else "FAIL"
             failures += outcome != "pass"
             print(f"{outcome}  {case_filepath.name}")

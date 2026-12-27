@@ -29,10 +29,13 @@ INC += -I.
 INC += -I$(TOP)
 INC += -I$(BUILD)
 
+# A variant's own make settings, such as PANOS_CFLAGS
+-include variants/$(VARIANT)/mpconfigvariant.mk
+
 ifeq ($(TARGET),panos)
 CC = $(TOOLS_DIRPATH)/pcc-cc
-CPP = $(CC) -E
-CFLAGS += $(INC) $(CFLAGS_EXTRA)
+CPP = $(CC) -E $(PANOS_CFLAGS)
+CFLAGS += $(INC) $(PANOS_CFLAGS) $(CFLAGS_EXTRA)
 else ifeq ($(TARGET),host)
 CC = cc
 LD = $(CC)
