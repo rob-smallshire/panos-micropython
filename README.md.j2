@@ -1,0 +1,108 @@
+{#- The source of README.md, which tools/generate_readme.py makes from this, docs/dist.json (which
+    tools/make-dist.py writes) and the example programs. Edit this, not README.md: the pre-commit hook
+    (.pre-commit-config.yaml) remakes README.md. -#}
+<!-- Made from README.md.j2 by tools/generate_readme.py: edit that, not this. -->
+# MicroPython for Acorn Panos
+
+![MicroPython's REPL at the Panos prompt](docs/images/repl.png)
+
+Python 3 on the BBC Micro with Acorn's 32016 Second Processor, under Panos 1.40:
+[MicroPython](https://micropython.org) {{ micropython_version }}, compiled with
+[PCC for Panos](https://github.com/rob-smallshire/panos-pcc-ns32k), with integers of any size, floats in double
+precision, files, `json`, `re` and more, and a `beeb` module for the BBC Micro's screen, sound and keyboard.
+
+It has been developed and tested in the [Beebium](https://pypi.org/project/beebium/) emulator, and not yet tried on
+a real machine.
+
+## Quick start
+
+You need a 32016 Second Processor with 1 MB, Panos on a hard disc, and a disc drive. Download the three floppies of
+the extra build from the [latest release](https://github.com/rob-smallshire/panos-micropython/releases/latest):
+{% for build in builds if build.build == "extra" %}{% for ssd in build.ssds %}`{{ ssd }}`{{ ", " if not loop.last else "." }}{% endfor %}{% endfor %}
+Put the first in drive 0 and type at the Panos prompt:
+
+```
+-> dfs::0.install
+```
+
+It copies the first part to `adfs::0.$.micropy` and asks for the next disc; each disc's `install` gives the line
+to type, and the last joins the parts. Then:
+
+```
+-> micropy
+>>> print("Hello from the 32016")
+```
+
+`micropy NAME-py` runs a script. In Beebium, choose the preset "Model B+, 32016 Copro (6 MHz)", which has Panos on
+its hard disc. For the other builds, ADFS floppies for the 8 and 10 MHz boards, and a zip for an Econet file
+server, see [Installing](docs/installing.md).
+
+## Examples
+
+Python files have the Panos type `-py`, and Panos names throughout: `open("notes-txt", "w")` makes `notes-txt`,
+kept as `notes` in the directory `_txt` on ADFS.
+
+```python
+>>> import json
+>>> json.dumps(["BBC Micro", 32016, 2.5, None, True])
+'["BBC Micro", 32016, 2.5, null, true]'
+>>> json.loads('{"cpu": "NS32016"}')["cpu"]
+'NS32016'
+>>> sum(n for n in range(1000) if n % 3 == 0 or n % 5 == 0)
+233168
+>>> import beeb
+>>> beeb.sound(1, -15, 89, 20)      # A above middle C for a second
+```
+
+### Graphics with the beeb module
+
+`print` goes through Panos, which shows control codes as `[16]` and the like. The `beeb` module talks to the
+BBC Micro itself: VDU codes, BASIC's `MODE`, `GCOL`, `MOVE`, `DRAW`, `PLOT`, `POINT`, `SOUND` and `ENVELOPE`, any
+OSBYTE or OSWORD. This is `{{ curves_filename }}`, which needs nothing but integers:
+
+```python
+{{ curves_source }}```
+
+![Curves of straight lines in MODE 1](docs/images/curves.png)
+
+The installed examples include `logo-py`, which draws the Python logo in outline
+([`python_logo.py`](ports/panos/examples/python_logo.py)). The Python logo is a trademark of the Python Software
+Foundation, used as its policy allows for Python-related work.
+
+![The Python logo in MODE 1](docs/images/logo.png)
+
+The whole module is described in [The beeb module](docs/beeb.md).
+
+## The builds
+
+Each build is its own program, so all four can be installed side by side:
+
+| Program | Build | Size | Has |
+|---|---|---|---|
+{% for build in builds -%}
+| `{{ build.program }}` | {{ build.build }} | {{ build.kilobytes }} KB | {{ build_notes[build.build] }} |
+{% endfor %}
+Each starts in 10 to 16 seconds at 6 MHz, most of it loading the program, and needs 1 MB of 32016 memory.
+
+## Limits
+
+- There is no `os.listdir` or `os.stat`: PCC's C library can't read a directory.
+- `print` shows control codes as `[00]` and the like: use `beeb.vdu` to send them to the screen.
+- Denormal floats become zero.
+- A 6 MHz NS32016 is slow: a loop at module level takes about 5 ms an iteration, and big integers take their time.
+
+## More
+
+- [Installing](docs/installing.md): every build, on DFS and ADFS floppies and an Econet file server
+- [The beeb module](docs/beeb.md): its functions, with BASIC's equivalents
+- [Developing](docs/developing.md): building with PCC, testing in emulation against the host, results, making the
+  discs
+- Version {{ version }} is MicroPython {{ micropython_version }}, release {{ release }} of this port; the banner shows both.
+
+Building MicroPython has also been a test of PCC: whatever it got wrong was reduced to a small C program, fixed in
+PCC, and kept in `tests/pcc`.
+
+## Licence
+
+The port is under the MIT License, as MicroPython is; see [LICENSE](LICENSE). Every disc has a `licence-txt` with the
+notices of everything in the programs.

@@ -15,4 +15,4 @@ under_cursor = beeb.cursor_char()
 beeb.vdu(31, 0, 4)
 print("mode", beeb.mode(), "and under the cursor", repr(under_cursor))
 for x, y in ((600, 100), (600, 300), (600, 600), (1279, 1023), (1280, 500), (-4, 500)):
-    print("POINT(%d, %d) = %d" % (x, y, beeb.point(x, y)))
+    print("POINT(" + str(x) + ", " + str(y) + ") = " + str(beeb.point(x, y)))   # no %: the minimal build lacks it

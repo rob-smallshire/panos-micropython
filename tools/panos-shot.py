@@ -22,7 +22,10 @@ spec.loader.exec_module(panos_test)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("scripts", nargs="+", type=Path)
+    parser.add_argument("scripts", nargs="*", type=Path)
+    parser.add_argument("--repl", type=Path, action="append", default=[],
+                        help="a file of lines to type at the REPL, one at a time; the picture is NAME.png")
+    parser.add_argument("--program", default="micropy", help="the program's name on the disc (always linked as micropy)")
     parser.add_argument("--out", type=Path, default=ROOT_DIRPATH / "build" / "shots")
     parser.add_argument("--work", type=Path, default=ROOT_DIRPATH / "build" / "panos-shot")
     parser.add_argument("--speed", default="50")
@@ -57,6 +60,21 @@ def main():
             for channel in panos.console._bbc.sound.state().channels:
                 if not channel.is_silent:
                     print(f"  sound channel {channel.mos_channel}: {channel}")
+        for repl_filepath in arguments.repl:
+            # The REPL, as a user would start it
+            panos.run("set dir adfs::0.$.work")
+            panos.console.run("micropy", prompt=">>>", timeout=arguments.timeout)
+            for line in repl_filepath.read_text().splitlines():
+                result = panos.console.run(line, prompt=">>>", timeout=arguments.timeout)
+                if not result.at_prompt:
+                    sys.exit(f"panos-shot: no >>> after {line!r}")
+            image = panos.console._bbc.video.capture_frame().to_pil_image().convert("RGB")
+            png_filepath = arguments.out / f"{repl_filepath.stem}.png"
+            image.resize((640, 512)).save(png_filepath)
+            print(f"== {repl_filepath.name}: {png_filepath}")
+            # Beebium can't type CTRL-D, which leaves the REPL: start again, with the linked program on the disc
+            panos.stop()
+            panos.start()
     finally:
         panos.stop()
 

@@ -1,0 +1,74 @@
+{
+ "version": "1.29.0-1",
+ "micropython_version": "1.29.0",
+ "release": "1",
+ "file_version": "1_29_0-1",
+ "builds": [
+  {
+   "build": "extra",
+   "program": "micropy",
+   "kilobytes": 442,
+   "ssds": [
+    "micropython-1_29_0-1-extra-1.ssd",
+    "micropython-1_29_0-1-extra-2.ssd",
+    "micropython-1_29_0-1-extra-3.ssd"
+   ]
+  },
+  {
+   "build": "float",
+   "program": "mpfloat",
+   "kilobytes": 341,
+   "ssds": [
+    "micropython-1_29_0-1-float-1.ssd",
+    "micropython-1_29_0-1-float-2.ssd",
+    "micropython-1_29_0-1-float-3.ssd"
+   ]
+  },
+  {
+   "build": "core",
+   "program": "mpcore",
+   "kilobytes": 287,
+   "ssds": [
+    "micropython-1_29_0-1-core-1.ssd",
+    "micropython-1_29_0-1-core-2.ssd"
+   ]
+  },
+  {
+   "build": "minimal",
+   "program": "mpminimal",
+   "kilobytes": 246,
+   "ssds": [
+    "micropython-1_29_0-1-minimal-1.ssd",
+    "micropython-1_29_0-1-minimal-2.ssd"
+   ]
+  }
+ ],
+ "adls": [
+  {
+   "name": "micropython-1_29_0-1-extra.adl",
+   "programs": [
+    "micropy"
+   ]
+  },
+  {
+   "name": "micropython-1_29_0-1-float.adl",
+   "programs": [
+    "mpfloat"
+   ]
+  },
+  {
+   "name": "micropython-1_29_0-1-core-minimal.adl",
+   "programs": [
+    "mpcore",
+    "mpminimal"
+   ]
+  }
+ ],
+ "zip": "micropython-1_29_0-1.zip",
+ "examples": {
+  "lines-py": "beeb_lines.py",
+  "sound-py": "beeb_sound.py",
+  "point-py": "beeb_point.py",
+  "logo-py": "python_logo.py"
+ }
+}

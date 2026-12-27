@@ -39,8 +39,17 @@
 #define MICROPY_HW_BOARD_NAME "BBC Micro with 32016 Second Processor"
 #define MICROPY_HW_MCU_NAME "NS32016"
 
+// This port's release of the MicroPython version it is built from, as Debian numbers a package: 1.29.0-1 is the
+// first of MicroPython 1.29.0. Raise it for every release with changes of the port's own, such as additions to the
+// beeb module or fixes, and go back to 1 with a new version of MicroPython. The discs and archive carry the whole
+// version (tools/make-dist.py), and the banner shows it.
+#define MICROPY_PANOS_RELEASE "1"
+#define MICROPY_BANNER_MACHINE "Panos port " MICROPY_VERSION_STRING "-" MICROPY_PANOS_RELEASE ", " MICROPY_HW_BOARD_NAME
+
 #ifdef __panos__
 #define MICROPY_PY_SYS_PLATFORM "panos"
+// The screen is the BBC Micro's, which takes VDU codes, not VT100's: the REPL edits lines with hal.c's
+#define MICROPY_HAL_HAS_VT100       (0)
 // PCC parses __attribute__((weak)), but panasm rejects the .weak that it makes, so weak definitions are ordinary ones.
 #define MP_WEAK
 #endif

@@ -1,0 +1,18 @@
+MICROPYTHON for Panos on the Acorn 32016 Second Processor
+Version @VERSION@: @PROGRAM@, the @BUILD@ build, disc @DISC@ of @DISCS@
+
+@ABOUT@
+
+To install it on a hard disc, with disc 1 in drive 0, type at the
+Panos prompt:
+
+   dfs::0.install
+
+and then, as it asks, the next disc, until the last says it is done.
+It goes in adfs::0.$.micropy, with the other builds; for another
+directory add, for example, -dir adfs::0.$.python. Then:
+
+   @PROGRAM@              the REPL; CTRL-D leaves it
+   @PROGRAM@ lines-py     runs a script
+
+readme-txt there tells more.

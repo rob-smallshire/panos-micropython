@@ -1,0 +1,12 @@
+import sys
+sys.implementation.name, sys.platform
+2 ** 100
+[n * n for n in range(10)]
+f = open('hello-txt', 'w')
+f.write('Hello from Python')
+f.close()
+open('hello-txt').read()
+import math
+math.pi * 2
+import beeb
+beeb.mode()

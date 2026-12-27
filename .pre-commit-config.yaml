@@ -1,0 +1,13 @@
+# Install with: uv run pre-commit install
+repos:
+  - repo: local
+    hooks:
+      # README.md and docs/installing.md are made from their templates, docs/dist.json (which tools/make-dist.py
+      # writes) and the examples. The hook remakes them; if that changes them, the commit stops, to be made again
+      # with them added. It also fails if docs/beeb.md misses a function of the beeb module.
+      - id: generate-readme
+        name: Make README.md and docs/installing.md from their templates
+        entry: sh -c 'uv run --quiet --locked python tools/generate_readme.py && uv run --quiet --locked python tools/generate_readme.py --check'
+        language: system
+        files: ^(README\.md\.j2|README\.md|docs/.*|ports/panos/examples/.*\.py|ports/panos/modbeeb\.c|tools/generate_readme\.py)$
+        pass_filenames: false

@@ -1,0 +1,165 @@
+# Developing MicroPython for Panos
+
+MicroPython is cross-compiled for Panos with [PCC for Panos](https://github.com/rob-smallshire/panos-pcc-ns32k)
+and linked on Panos itself, in the [Beebium](https://pypi.org/project/beebium/) emulator, by Acorn's linker.
+Building it is also a test of that compiler: whatever MicroPython needs that PCC gets wrong is reduced to a small C
+file and fixed in PCC, not worked round in MicroPython's source. Those files are kept in `tests/pcc`. MicroPython
+itself, in the `micropython` submodule, is unchanged: only `ports/panos` is new.
+
+Everything here has been run only in emulation, not on real hardware.
+
+## What is where
+
+| | |
+|---|---|
+| `micropython/` | MicroPython v1.29.0, a submodule, unchanged |
+| `ports/panos/` | the port: configuration, console, start-up, and a Makefile for Panos and for the host |
+| `ports/panos/variants/` | how much of MicroPython to build: `minimal`, `core` (with integers of any size), `float`, `extra` (more of the language, and extmod's `json`, `re`, `binascii`, `heapq`, `random` ...) |
+| `tools/pcc-cc` | runs `panos-pcc` with the gcc-style command lines that MicroPython's Makefiles give |
+| `tools/panos-test.py` | links MicroPython on emulated Panos, runs tests there, and compares them with the host build |
+| `tools/panos-shot.py` | runs scripts on emulated Panos and saves a picture of the screen |
+| `tools/panos-link.py`, `tools/make-dist.py`, `tools/check-dist.py` | link the programs, make the discs and archive in `dist/`, and install from the discs in emulation |
+| `panos/` | the readmes that go on the discs and in the archive |
+| `README.md.j2`, `docs/installing.md.j2`, `tools/generate_readme.py` | the README and the installing guide, made with the version, the discs and the example code (see below) |
+| `tools/svg-to-beeb.py` | an SVG as a program that draws it with the beeb module |
+| `tools/panos-profile.py`, `tools/panos-map.py` | a profile by function, from samples of the 32016's program counter |
+| `tests/pcc/` | small C programs that showed faults in PCC, its library, or Panos |
+
+## Building
+
+You need PCC's cross-compiler. `tools/pcc-cc` uses, in this order, the command that `PANOS_PCC` names, a local build
+in `~/Code/panos-pcc-ns32k/build/local/panos-pcc`, or a release unpacked by `tools/fetch-pcc.sh`.
+
+```sh
+git submodule update --init micropython
+make -C ports/panos VARIANT=core TARGET=host     # the reference, ports/panos/build-host-core/micropython
+make -C ports/panos VARIANT=core                 # objects for Panos, in ports/panos/build-panos-core
+```
+
+`SANITIZE=1` builds the host with the address and undefined-behaviour sanitizers. The objects for Panos can only be
+linked on Panos, by Acorn's linker. `tools/panos-test.py` does that.
+
+## Testing
+
+First run MicroPython's own tests against the host build, and then the ones that pass there on Panos:
+
+```sh
+uv sync
+cd micropython/tests
+MICROPY_MICROPYTHON=../../ports/panos/build-host-core/micropython ./run-tests.py -d basics micropython misc stress
+cd ../..
+VARIANT=core uv run python tools/panos-test.py --passed micropython/tests/results/_results.json
+```
+
+`panos-test.py` makes a hard disc from the one in Beebium's preset. It puts PCC's library and MicroPython's objects
+on it, links them with `link micropy mpy,PanosLib:pcc,panos,c,pas -biglink -map`, and runs each test as `micropy NAME-py`.
+It compares the output with the host build's. Outputs and `results.json` go to `build/panos-test`.
+
+A test that passes on the host and fails on Panos points to the compiler, its library, or the port. The tests that
+differ for known reasons, such as Panos's console showing control codes as `[00]`, are listed in
+`KNOWN_DIFFERENCES` in `panos-test.py`.
+
+## Running it by hand
+
+```sh
+export BEEBIUM_CONSOLE_DIRPATH=$PWD/build/console
+uv run beebium-console launch --preset model-b-plus-32016-copro -- --speed 50 --scsi-hdd "id=disc:image=$PWD/build/panos-test/disc.dat"
+uv run beebium-console run '*Panos' --prompt '->' --timeout 120
+uv run beebium-console run 'set dir adfs::0.$.work' --prompt '->'
+uv run beebium-console run 'micropy' --prompt '>>>' --timeout 120
+uv run beebium-console run 'print(2**100)' --prompt '>>>'
+uv run beebium-console stop
+```
+
+`micropy FILE` runs a script and stops. `micropy` alone starts the REPL.
+
+## Results so far, in emulation
+
+| variant | tests that pass on the host | on Panos, with PCC 0.5.5 |
+|---|---|---|
+| minimal | 292 (`basics`) | 290 pass, 2 known console differences |
+| core | 513 (`basics`, `micropython`, `misc`, `stress`, `io`) | 510 pass, 3 known console differences |
+| float | 570 (the same, and `float`) | 567 pass, 3 known console differences |
+| extra | 743 (the same, and `extmod`) | 737 pass, 6 known differences |
+
+The known differences are control codes, which Panos's stdout shows as `[00]` and the like, and, in extra,
+`help('modules')`, which lists `beeb`.
+
+The NS32081 traps on any arithmetic or comparison with infinity or NaN, and on overflow. The float and extra variants
+are compiled with PCC's `--ieee` option, which does float arithmetic in helpers that give IEEE results instead, so
+infinity, NaN and overflow behave as on the host. Denormal numbers become zero, which no test notices.
+
+Big integers are slow: `basics/builtin_pow3_intbig.py`, three modular powers of 1000-bit numbers, takes 46 emulated
+minutes, and `float/float2int_doubleprec_intbig.py` 32, so the test driver gives them longer than the rest.
+
+Startup takes about 10 s, mostly loading the 250 KB program; about 16 s for the extra variant, which is 456 KB. A loop at module level takes about 5 ms an iteration at
+the real machine's 6 MHz.
+
+## Versions
+
+The version is MicroPython's, with the port's own release after it, as Debian numbers a package: `1.29.0-1` is
+the first release built from MicroPython 1.29.0. A release with changes of our own, such as more in the beeb module
+or a fix, raises the second number (`1.29.0-2`); moving to a new MicroPython starts again at 1 (`1.30.0-1`).
+MicroPython's version comes from the submodule, and the release from `MICROPY_PANOS_RELEASE` in
+`ports/panos/mpconfigport.h`. The banner shows both:
+
+```
+MicroPython v1.29.0 on 2026-12-27; Panos port 1.29.0-1, BBC Micro with 32016 Second Processor
+```
+
+## Making the discs and archive
+
+```sh
+for v in extra float core minimal; do make -C ports/panos TARGET=panos VARIANT=$v; done
+uv run python tools/panos-link.py extra float core minimal   # links each on emulated Panos: build/panos/
+uv run python tools/make-dist.py                              # dist/
+uv run python tools/check-dist.py                             # installs from every floppy in emulation, and runs each build
+```
+
+Which build goes on which disc, and how each installs, is in [installing.md](installing.md).
+`docs/dist.json`, which `make-dist.py` writes, lists what it made, for `tools/generate_readme.py`.
+
+No build fits on one side of a DFS floppy, which holds 199.5 KB. Each disc of a set has its own `install-cmd`: disc
+1's makes `adfs::0.$.micropy` (or the directory given with `-dir`) and copies its part, the examples and the readme;
+each one after copies its part, and the last joins them all with Panos's `copy`, which appends each source after the
+first, and deletes the parts. Each tells you the line to type with the next disc. `-py` has no DFS letter, so on the
+floppies the examples are `-txt`, and `install` renames them. An ADL's `install` copies from `adfs::4`, the first
+floppy drive; `-from adfs::5.$.MicroPy` takes the second. The ADLs and the zip are laid out as Panos keeps files on
+ADFS and NFS (`MicroPy._rif.micropy` for `micropy-rif`), each file with the RISC OS filetype Text and a 1986 date, as
+in Cambridge Chess and CambZ.
+
+`check-dist.py` installs every SSD set on the 6 MHz board, changing discs as a user would, and every ADL on the
+Large 32016 Second Processor, the Cambridge Workstation's 10 MHz board with ADFS 1.30 (Beebium preset
+`model-b-plus-large-32016-copro`), running each build from the floppy and from the hard disc. The zip has not been
+tried, as Beebium has no file server set up for Panos.
+
+## Files and the os module
+
+`open()` works as in CPython for the modes `r`, `w`, `a` and `+`, text or binary, on C's stdio. Names are Panos's:
+`data-txt` is `data` in the directory `_txt`, and directories are separated by `.`, as in `adfs::0.$.work.data-txt`.
+A small `os` module has `remove`, `unlink`, `rename`, `getenv` and `system`. There is no `os.listdir` or `os.stat`:
+PCC's library has no way to read a directory.
+
+## Limits of the port, for now
+
+- No `os.listdir` or `os.stat`.
+- `print` goes through Panos's stdout, which shows control codes as `[00]` and the like; use `beeb.vdu` for the
+  screen.
+- Denormal floats become zero (see above).
+- Non-local return and the garbage collector's scan of registers use setjmp, with no NS32000 assembly.
+- A module name of 75 or more characters crashes Panos when it is looked for (acorn-32016-notes issue 33).
+
+## The README
+
+`README.md` and `docs/installing.md` are made from `README.md.j2` and `docs/installing.md.j2` by
+`tools/generate_readme.py`, with the version, the discs as `docs/dist.json` lists them, and the example code from
+`ports/panos/examples`. Edit the templates, not the Markdown. The pre-commit hook remakes them, and stops a commit
+that changed them, to be made again with them added; `--check` also fails if a function of the beeb module is not
+in `docs/beeb.md`. Install the hook with:
+
+```sh
+uv run pre-commit install
+```
+
+The screenshots in `docs/images` are taken in emulation with `tools/panos-shot.py`: `repl.png` with
+`--repl docs/images/repl.txt`, which types those lines at the REPL, and the others from the examples.
