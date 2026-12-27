@@ -69,11 +69,15 @@ uv run beebium-console stop
 
 ## Results so far, in emulation
 
-| variant | tests that pass on the host | the same on Panos |
+| variant | tests that pass on the host | on Panos, with PCC 0.5.3 |
 |---|---|---|
-| minimal | 292 (`basics`) | 290, and 2 known console differences |
-| core | 501 (`basics`, `micropython`, `misc`, `stress`) | see `build/panos-test-core` |
-| float | 558 | doesn't compile yet: `tests/pcc/math-h-member-names.c` |
+| minimal | 292 (`basics`) | 290 pass, 2 known console differences |
+| core | 501 (`basics`, `micropython`, `misc`, `stress`) | 498 pass, 3 known console differences |
+| float | 558 (the same, and `float`) | 535 pass, 3 console differences, 20 stop at inf or NaN |
+
+The NS32081 traps on any arithmetic or comparison with infinity or NaN, so a Python program that makes one stops with
+"Floating point error trap". In the 20 float tests that stop this way, the output matches the host's up to the
+trap. Whether to make inf and NaN work, with checks in MicroPython's float code, is still to be decided.
 
 Startup takes about 10 s, mostly loading the 250 KB program. A loop at module level takes about 5 ms an iteration at
 the real machine's 6 MHz.
@@ -83,5 +87,6 @@ the real machine's 6 MHz.
 - No files: `open()` raises an error. Scripts given on the command line are read with stdio.
 - Output goes through Panos's stdout, which shows control codes as `[00]` and the like. Whether it should go to
   `rawvdu:`, so that Python can drive the BBC Micro's screen, is still to be decided.
+- Infinity and NaN stop the program (see above).
 - Non-local return and the garbage collector's scan of registers use setjmp, with no NS32000 assembly.
 - A module name of 75 or more characters crashes Panos when it is looked for (acorn-32016-notes issue 33).
