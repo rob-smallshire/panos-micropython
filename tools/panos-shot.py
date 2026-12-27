@@ -24,7 +24,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("scripts", nargs="*", type=Path)
     parser.add_argument("--repl", type=Path, action="append", default=[],
-                        help="a file of lines to type at the REPL, one at a time; the picture is NAME.png")
+                        help="a file of lines to type at the REPL, one at a time, as Python: a blank line ends a block; "
+                             "the picture is NAME.png")
     parser.add_argument("--program", default="micropy", help="the program's name on the disc (always linked as micropy)")
     parser.add_argument("--out", type=Path, default=ROOT_DIRPATH / "build" / "shots")
     parser.add_argument("--work", type=Path, default=ROOT_DIRPATH / "build" / "panos-shot")
@@ -64,10 +65,19 @@ def main():
             # The REPL, as a user would start it
             panos.run("set dir adfs::0.$.work")
             panos.console.run("micropy", prompt=">>>", timeout=arguments.timeout)
+            in_block = False
             for line in repl_filepath.read_text().splitlines():
-                result = panos.console.run(line, prompt=">>>", timeout=arguments.timeout)
+                if in_block and not line.strip():
+                    # A blank line ends the block: DELETE takes away the indent the REPL put in, then RETURN
+                    panos.console._bbc.keyboard.press_delete()
+                    line, prompt, in_block = "", ">>>", False
+                else:
+                    # The REPL indents a line in a block itself (one level deep)
+                    in_block = in_block or line.rstrip().endswith(":")
+                    line, prompt = line.strip(), "..." if in_block else ">>>"
+                result = panos.console.run(line, prompt=prompt, timeout=arguments.timeout)
                 if not result.at_prompt:
-                    sys.exit(f"panos-shot: no >>> after {line!r}")
+                    sys.exit(f"panos-shot: no {prompt} after {line!r}")
             image = panos.console._bbc.video.capture_frame().to_pil_image().convert("RGB")
             png_filepath = arguments.out / f"{repl_filepath.stem}.png"
             image.resize((640, 512)).save(png_filepath)
