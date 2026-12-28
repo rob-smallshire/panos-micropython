@@ -41,7 +41,7 @@ make -C ports/panos VARIANT=core                 # objects for Panos, in ports/p
 ```
 
 `SANITIZE=1` builds the host with the address and undefined-behaviour sanitizers. The objects for Panos are linked
-with `panos-pcc --link` (PCC 0.6.0 or later), which needs Acorn's libraries C-lib, Pas-lib and Panos-lib:
+with `panos-pcc --link` (PCC 0.6.0 or later; 0.7.0 for the directory calls), which needs Acorn's libraries C-lib, Pas-lib and Panos-lib:
 `tools/panos-test.py` and `tools/panos-link.py` take them from the Panos disc in Beebium's preset, into
 `build/acorn-libraries`, and link.
 
