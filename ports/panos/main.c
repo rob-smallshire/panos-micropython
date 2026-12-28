@@ -1,11 +1,12 @@
 // MicroPython for Acorn Panos: the REPL, or a script named on the command line.
 //
 //     micropython            the REPL, reading the keyboard
-//     micropython FILE       run FILE, then stop: the batch mode that the tests use
+//     micropython FILE ...   run FILE, then stop: the batch mode that the tests use; sys.argv is FILE and the rest
 //     micropython -X NAME=VALUE ... FILE   the same: the options are ignored
 //
 // The same source is built for the host, as the reference that the Panos build is tested against.
 
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,6 +45,12 @@ int main(int argc, char **argv) {
         index += 2;
     }
 
+    // sys.argv: the script's name and its arguments, as CPython has them; empty for the REPL
+    mp_obj_list_init(MP_OBJ_TO_PTR(mp_sys_argv), 0);
+    for (int i = index; i < argc; i++) {
+        mp_obj_list_append(mp_sys_argv, MP_OBJ_NEW_QSTR(qstr_from_str(argv[i])));
+    }
+
     int status = 0;
     if (index < argc) {
         // pyexec_file gives 1 for success; an uncaught exception has been printed already.
@@ -58,6 +65,12 @@ int main(int argc, char **argv) {
 
 #if MICROPY_ENABLE_GC
 void gc_collect(void) {
+    // With PCC's --keep-registers, callers' variables can be in R4-R7, which Acorn's setjmp doesn't keep in its
+    // jmp_buf. Calling setjmp here, which the compiler takes to change every register, makes this function save all
+    // four in its own frame, which lies above the stack that gc_helper_collect_regs_and_stack scans from; that
+    // helper must stay a separate function, not inlined. Without the option this costs almost nothing.
+    jmp_buf registers;
+    setjmp(registers);
     gc_collect_start();
     gc_helper_collect_regs_and_stack();
     gc_collect_end();

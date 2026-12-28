@@ -24,7 +24,8 @@
 #define MICROPY_PY_SYS_MODULES      (0)
 #define MICROPY_PY_SYS_EXIT         (0)
 #define MICROPY_PY_SYS_PATH         (0)
-#define MICROPY_PY_SYS_ARGV         (0)
+// sys.argv: the script and what follows it on the command line, such as the robots a game is given
+#define MICROPY_PY_SYS_ARGV         (1)
 
 // The heap, allocated once at start-up: Acorn's malloc doesn't join freed pieces, so one large block is best.
 #ifndef MICROPY_HEAP_SIZE
