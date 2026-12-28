@@ -38,6 +38,20 @@ leaves MicroPython.
 its hard disc. For the other builds, ADFS floppies for the 8 and 10 MHz boards, and a zip for an Econet file
 server, see [Installing](docs/installing.md).
 
+## Modules and bytecode
+
+`import name` finds `name-py`, or `name-mpy`, in the current directory. A `-mpy` file is bytecode, already compiled,
+so it starts without MicroPython compiling it on the 32016, which is slow for a long program. Make one on another
+computer with `mpy-cross` from MicroPython 1.29:
+
+```
+pip install mpy-cross==1.29.0.post2
+mpy-cross game.py
+```
+
+and copy `game.mpy` to Panos as `game-mpy`. `micropy game-mpy` runs it as a script, and `import game` imports it.
+A `-py` file of the same name is preferred to it.
+
 ## Examples
 
 Python files have the Panos type `-py`, and Panos names throughout: `open("notes-txt", "w")` makes `notes-txt`,

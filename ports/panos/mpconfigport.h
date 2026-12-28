@@ -21,6 +21,9 @@
 #define MICROPY_GCREGS_SETJMP       (1)
 
 // Scripts are read whole with stdio, which both host and Panos have (see main.c).
+// Bytecode from mpy-cross, as scripts and modules: mod.mpy, which is mod-mpy on Panos
+#define MICROPY_PERSISTENT_CODE_LOAD (1)
+#define MICROPY_HAS_FILE_READER     (1)
 #define MICROPY_PY_SYS_MODULES      (0)
 #define MICROPY_PY_SYS_EXIT         (0)
 #define MICROPY_PY_SYS_PATH         (0)

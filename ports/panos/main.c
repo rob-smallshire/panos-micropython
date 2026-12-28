@@ -1,7 +1,8 @@
 // MicroPython for Acorn Panos: the REPL, or a script named on the command line.
 //
 //     micropython            the REPL, reading the keyboard
-//     micropython FILE ...   run FILE, then stop: the batch mode that the tests use; sys.argv is FILE and the rest
+//     micropython FILE ...   run FILE, then stop: the batch mode that the tests use; sys.argv is FILE and the rest.
+//                            FILE is Python, or bytecode from mpy-cross if its name ends -mpy (or .mpy)
 //     micropython -X NAME=VALUE ... FILE   the same: the options are ignored
 //
 // The same source is built for the host, as the reference that the Panos build is tested against.
@@ -16,10 +17,86 @@
 #include "py/gc.h"
 #include "py/lexer.h"
 #include "py/mperrno.h"
+#include "py/persistentcode.h"
+#include "py/reader.h"
 #include "py/runtime.h"
 #include "py/stackctrl.h"
 #include "shared/runtime/gchelper.h"
 #include "shared/runtime/pyexec.h"
+
+// MicroPython names a module's file mod.py, mod.mpy or pkg/mod.py; Panos keeps a file's type after a hyphen and
+// separates directories with dots, so on Panos these are mod-py, mod-mpy and pkg.mod-py. Names in Panos's own
+// form, such as a script's classwar-py, are left as they are, and so is every name on the host.
+static const char *system_name(const char *name, char *buffer, size_t size) {
+    #ifdef __panos__
+    size_t length = strlen(name);
+    if (length >= size) {
+        return name;
+    }
+    memcpy(buffer, name, length + 1);
+    for (size_t i = 0; i < length; i++) {
+        if (buffer[i] == '/') {
+            buffer[i] = '.';
+        }
+    }
+    if (length > 3 && strcmp(buffer + length - 3, ".py") == 0) {
+        buffer[length - 3] = '-';
+    } else if (length > 4 && strcmp(buffer + length - 4, ".mpy") == 0) {
+        buffer[length - 4] = '-';
+    }
+    return buffer;
+    #else
+    (void)buffer;
+    (void)size;
+    return name;
+    #endif
+}
+
+static FILE *open_file(const char *name) {
+    char buffer[MICROPY_ALLOC_PATH_MAX];
+    return fopen(system_name(name, buffer, sizeof(buffer)), "rb");
+}
+
+// A whole file, read into the heap with stdio
+static void read_file(qstr filename, vstr_t *text) {
+    FILE *file = open_file(qstr_str(filename));
+    if (file == NULL) {
+        mp_raise_OSError(MP_ENOENT);
+    }
+    vstr_init(text, 512);
+    char chunk[256];
+    size_t length;
+    while ((length = fread(chunk, 1, sizeof(chunk), file)) > 0) {
+        vstr_add_strn(text, chunk, length);
+    }
+    fclose(file);
+}
+
+static bool is_bytecode(const char *name) {
+    size_t length = strlen(name);
+    return length > 4 && (strcmp(name + length - 4, "-mpy") == 0 || strcmp(name + length - 4, ".mpy") == 0);
+}
+
+// A script of bytecode, run as pyexec_file runs one of Python: 0 when it succeeds, 1 after printing an exception
+static int run_bytecode(const char *name) {
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        mp_compiled_module_t compiled;
+        compiled.context = m_new_obj(mp_module_context_t);
+        compiled.context->module.globals = mp_globals_get();
+        mp_raw_code_load_file(qstr_from_str(name), &compiled);
+        mp_obj_t function = mp_make_function_from_proto_fun(compiled.rc, compiled.context, NULL);
+        mp_call_function_0(function);
+        nlr_pop();
+        return 0;
+    }
+    if (mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(((mp_obj_base_t *)nlr.ret_val)->type),
+        MP_OBJ_FROM_PTR(&mp_type_SystemExit))) {
+        return 0;
+    }
+    mp_obj_print_exception(&mp_plat_print, MP_OBJ_FROM_PTR(nlr.ret_val));
+    return 1;
+}
 
 int main(int argc, char **argv) {
     mp_stack_ctrl_init();
@@ -54,7 +131,11 @@ int main(int argc, char **argv) {
     int status = 0;
     if (index < argc) {
         // pyexec_file gives 1 for success; an uncaught exception has been printed already.
-        status = pyexec_file(argv[index]) ? 0 : 1;
+        if (is_bytecode(argv[index])) {
+            status = run_bytecode(argv[index]);
+        } else {
+            status = pyexec_file(argv[index]) ? 0 : 1;
+        }
     } else {
         pyexec_friendly_repl();
     }
@@ -79,25 +160,21 @@ void gc_collect(void) {
 
 // Scripts are read whole into the heap, with stdio, and lexed from there.
 mp_lexer_t *mp_lexer_new_from_file(qstr filename) {
-    const char *name = qstr_str(filename);
-    FILE *file = fopen(name, "rb");
-    if (file == NULL) {
-        mp_raise_OSError(MP_ENOENT);
-    }
     vstr_t text;
-    vstr_init(&text, 512);
-    char chunk[256];
-    size_t length;
-    while ((length = fread(chunk, 1, sizeof(chunk), file)) > 0) {
-        vstr_add_strn(&text, chunk, length);
-    }
-    fclose(file);
+    read_file(filename, &text);
     size_t text_length = text.len;
     return mp_lexer_new_from_str_len(filename, vstr_null_terminated_str(&text), text_length, text.alloc);
 }
 
+// Bytecode (.mpy) is read whole the same way, and loaded from there.
+void mp_reader_new_file(mp_reader_t *reader, qstr filename) {
+    vstr_t data;
+    read_file(filename, &data);
+    mp_reader_new_mem(reader, (const byte *)data.buf, data.len, data.alloc);
+}
+
 mp_import_stat_t mp_import_stat(const char *path) {
-    FILE *file = fopen(path, "rb");
+    FILE *file = open_file(path);
     if (file == NULL) {
         return MP_IMPORT_STAT_NO_EXIST;
     }
