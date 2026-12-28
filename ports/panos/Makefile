@@ -44,6 +44,8 @@ CC = cc
 LD = $(CC)
 # Plain char is unsigned on Panos, so it is on the host too.
 CFLAGS += $(INC) -Wall -Werror -std=c99 -funsigned-char -g -Os $(CFLAGS_EXTRA)
+# The maths library, for the builds with floats: part of the C library on macOS, separate on Linux
+LIBS += -lm
 ifeq ($(SANITIZE),1)
 # As MicroPython's CI has them (tools/ci.sh), and without clang's pointer-overflow check, which upstream's code trips
 # harmlessly (a zero offset added to a null pointer, in py/bc.c).
