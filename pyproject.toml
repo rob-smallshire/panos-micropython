@@ -22,3 +22,9 @@ package = false
 dev = [
     "pre-commit>=4.7.0",
 ]
+
+# The public index, whatever a user's own uv configuration names, so that uv.lock is usable by anyone, and by CI
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
