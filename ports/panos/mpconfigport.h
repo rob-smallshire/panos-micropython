@@ -30,9 +30,15 @@
 // sys.argv: the script and what follows it on the command line, such as the robots a game is given
 #define MICROPY_PY_SYS_ARGV         (1)
 
-// The heap, allocated once at start-up: Acorn's malloc doesn't join freed pieces, so one large block is best.
+// The heap, allocated once at start-up, in one block: the C library's malloc takes memory from Panos (Allocate, in
+// multiples of 4 KB) and never gives it back, even when freed, and a large block wastes less of it (acorn-32016-notes,
+// languages/c/language-and-library.md). MICROPY_HEAP_MOST if there is room, else less, down to MICROPY_HEAP_SIZE
+// (main.c): not all there is, as Panos needs memory of its own, for files and directories.
 #ifndef MICROPY_HEAP_SIZE
 #define MICROPY_HEAP_SIZE           (128 * 1024)
+#endif
+#ifndef MICROPY_HEAP_MOST
+#define MICROPY_HEAP_MOST           (320 * 1024)
 #endif
 
 // How much of the C stack Python may use, when the variant checks it (the extra variant does)

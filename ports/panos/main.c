@@ -106,12 +106,22 @@ int main(int argc, char **argv) {
     #endif
 
     #if MICROPY_ENABLE_GC
-    char *heap = malloc(MICROPY_HEAP_SIZE);
+    // MICROPY_HEAP_MOST if there is room for it, else less, down to MICROPY_HEAP_SIZE. The garbage collector never
+    // moves an object, so long-lived ones split the heap's free space: the larger the heap, the larger the pieces
+    // left free. But not all there is: Panos needs memory of its own, outside malloc's, to read a directory, say.
+    // Measured in Beebium with 1 MB, for the Class Warfare build: 320 KB leaves Panos enough, and the most there is,
+    // about 350 KB, doesn't. If MICROPY_HEAP_MOST doesn't fit, the heap found may leave Panos too little: a reserve
+    // kept by the C library's C_MORECORE, asked of panos-pcc, would make this safe.
+    size_t heap_size = MICROPY_HEAP_MOST;
+    char *heap;
+    while ((heap = malloc(heap_size)) == NULL && heap_size > MICROPY_HEAP_SIZE) {
+        heap_size -= 16 * 1024;
+    }
     if (heap == NULL) {
         fprintf(stderr, "micropython: no memory for a heap of %d bytes\n", (int)MICROPY_HEAP_SIZE);
         return 1;
     }
-    gc_init(heap, heap + MICROPY_HEAP_SIZE);
+    gc_init(heap, heap + heap_size);
     #endif
     mp_init();
 
