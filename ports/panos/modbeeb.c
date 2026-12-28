@@ -14,8 +14,6 @@
 //   beeb.point(x, y) -> colour or -1             BASIC's POINT: OSWORD 9
 //   beeb.adval(n) -> int                        BASIC's ADVAL: OSBYTE 128; adval(-6) is the free space in the queue
 //                                               of sound channel 1, as BASIC has it
-//   beeb.sprites                                sprites drawn by the host, when built with panos-beeb-host
-//                                               (modbeebsprites.c)
 //
 // VDU bytes go to Panos's rawvdu: device, which passes every byte on (acorn-32016-notes panos/screen.md); stdout,
 // which print() uses, shows control codes as [16] and the like instead. OSBYTE and OSWORD go through Panos's
@@ -263,10 +261,6 @@ static mp_obj_t beeb_adval(mp_obj_t n_in) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(beeb_adval_obj, beeb_adval);
 
-#if MICROPY_PY_BEEB_SPRITES
-extern const mp_obj_module_t beeb_sprites_module;  // modbeebsprites.c
-#endif
-
 static const mp_rom_map_elem_t beeb_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_beeb) },
     { MP_ROM_QSTR(MP_QSTR_vdu), MP_ROM_PTR(&beeb_vdu_obj) },
@@ -286,9 +280,6 @@ static const mp_rom_map_elem_t beeb_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_adval), MP_ROM_PTR(&beeb_adval_obj) },
     { MP_ROM_QSTR(MP_QSTR_point), MP_ROM_PTR(&beeb_point_obj) },
     { MP_ROM_QSTR(MP_QSTR_cursor_char), MP_ROM_PTR(&beeb_cursor_char_obj) },
-    #if MICROPY_PY_BEEB_SPRITES
-    { MP_ROM_QSTR(MP_QSTR_sprites), MP_ROM_PTR(&beeb_sprites_module) },
-    #endif
 };
 static MP_DEFINE_CONST_DICT(beeb_module_globals, beeb_module_globals_table);
 

@@ -77,32 +77,6 @@ must put them back before it ends, or Panos is left with them.
 OSWORD calls cross the Tube with blocks whose sizes Panos must know; 7, 8 and 9 have been tried, through
 `sound`, `envelope` and `point`.
 
-## Sprites
-
-`beeb.sprites` is there only in a MicroPython built with [panos-beeb-host](https://github.com/rob-smallshire/panos-beeb-host)
-(`make BEEB_HOST_DIRPATH=...` in `ports/panos`), which isn't published yet, and works only on a B+, whose private RAM
-holds the host's drawing code. It draws 12 by 12 pixel sprites, and bullets of 2 by 2, on the shadow MODE 1 screen
-(`mode(129)`), and moves them itself at each vertical sync, towards the places the program last gave, so that the
-display runs at 25 frames a second however seldom the program sends.
-
-| Function | Does |
-|---|---|
-| `sprites.open()` | puts the drawing code in the host |
-| `sprites.picture(n, rows)` | picture `n`, 0 to 15, from 12 strings of 12 characters: `.` clear, `p` the sprite's ink, `o` its contrast |
-| `sprites.turn(rows)` | the picture turned a quarter anticlockwise |
-| `sprites.colours(sprite, ink, contrast)` | a sprite's two colours |
-| `sprites.start()`, `sprites.stop()` | the host moving and drawing them at each vertical sync, and not |
-| `sprites.rate(fields)` | a frame every 1, 2 (the default) or 3 fields |
-| `sprites.target(moves, tick=False)` | each move `(sprite, x, y, picture[, fields[, flags]])`: be there in that many fields, or in the number the host predicts from the gaps between ticks; flags `HIDDEN`, `JUMP`, `VANISH` |
-| `sprites.bullets(moves)` | the same for bullets, 0 to 23, with the colour as the picture |
-| `sprites.fire(shots)` | each shot `(bullet, x, y, colour, dx, dy)`, in sixteenths of a pixel a field: it flies on by itself |
-| `sprites.area(left, top, right, bottom)` | where bullets may fly before they vanish |
-| `sprites.status()` | `(fields, skipped, late, predicted, last_interval, frame_time, longest, deferred, clock)` |
-| `sprites.screen()`, `sprites.forget()` | after the screen moves, or is cleared |
-
-At 25 frames a second the host has time for about 8 moving sprites and 24 fired bullets. `examples/sprites_demo.py`
-in the repository has eight robots circling and firing.
-
 ## Examples
 
 The installed examples, from `ports/panos/examples`:

@@ -12,7 +12,7 @@ include $(TOP)/py/mkenv.mk
 
 TARGET ?= panos
 VARIANT ?= minimal
-BUILD = build-$(TARGET)-$(VARIANT)$(if $(filter 1,$(SANITIZE)),-sanitize)$(if $(BEEB_HOST_DIRPATH),-sprites)
+BUILD = build-$(TARGET)-$(VARIANT)$(if $(filter 1,$(SANITIZE)),-sanitize)
 
 QSTR_DEFS = qstrdefsport.h
 QSTR_GLOBAL_DEPENDENCIES += variants/$(VARIANT)/mpconfigvariant.h
@@ -31,14 +31,6 @@ INC += -I$(BUILD)
 
 # A variant's own make settings, such as PANOS_CFLAGS
 -include variants/$(VARIANT)/mpconfigvariant.mk
-
-# beeb.sprites's headers, when BEEB_HOST_DIRPATH names a copy of panos-beeb-host (see below)
-ifneq ($(BEEB_HOST_DIRPATH),)
-ifeq ($(TARGET),panos)
-INC += -I$(BEEB_HOST_DIRPATH)/include -I$(BEEB_HOST_DIRPATH)/src
-CFLAGS_EXTRA += -DMICROPY_PY_BEEB_SPRITES=1
-endif
-endif
 
 ifeq ($(TARGET),panos)
 # Variables stay in registers across calls, about 7% faster and 4% smaller. Every file must have it, and gc_collect
@@ -77,15 +69,6 @@ SRC_C = \
 	shared/runtime/sys_stdio_mphal.c \
 
 SRC_QSTR += main.c file.c panos_os.c modbeeb.c shared/readline/readline.c shared/runtime/pyexec.c shared/runtime/sys_stdio_mphal.c
-
-# beeb.sprites, from panos-beeb-host, when BEEB_HOST_DIRPATH names a copy of it: sprites drawn by the host's 6502
-ifneq ($(BEEB_HOST_DIRPATH),)
-ifeq ($(TARGET),panos)
-SRC_C += modbeebsprites.c beebhost.c beebsprites.c core_code.c survey_code.c sprites_code.c vsync_code.c
-SRC_QSTR += modbeebsprites.c
-vpath %.c $(BEEB_HOST_DIRPATH)/src
-endif
-endif
 
 # The core, and extmod's modules, which compile to almost nothing unless the variant turns them on
 OBJ += $(PY_O)
