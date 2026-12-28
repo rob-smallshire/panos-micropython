@@ -166,12 +166,21 @@ The release job fails if the tag isn't the version in `docs/dist.json`, or if th
 
 `open()` works as in CPython for the modes `r`, `w`, `a` and `+`, text or binary, on C's stdio. Names are Panos's:
 `data-txt` is `data` in the directory `_txt`, and directories are separated by `.`, as in `adfs::0.$.work.data-txt`.
-A small `os` module has `remove`, `unlink`, `rename`, `getenv` and `system`. There is no `os.listdir` or `os.stat`:
-PCC's library has no way to read a directory.
+A small `os` module has `remove`, `unlink`, `rename`, `getenv`, `system`, and, on PCC's directory calls (0.7.0 and
+later), `listdir`, `ilistdir`, `stat`, `getcwd`, `chdir`, `mkdir` and `rmdir`; `os.sep` is `.`.
+
+- A path that names a device (`adfs::0.$.work`, `dfs::1`) is absolute; one that starts with `$` is rooted on the
+  current device; any other is relative to the current directory, and `^` is the directory above. `getcwd` gives
+  the full form, such as `adfs::0.$.work`.
+- `listdir` gives Panos's names, such as `tracker-py`. Join a directory and a name with `.`, except after a device's
+  `:`; for the current directory, use the name alone.
+- On DFS, a file in `$` has no type (`!BOOT`), and a DFS directory with no type in Panos's table is listed as a
+  directory. Skip `&` there: Panos takes it for the main directory again, so a walk into it never ends.
+- `stat` gives the mode, size and modification time (seconds since 1970, or 0 if none); the other fields are 0 or 1.
+- Reading a directory needs about 16 KB free in Panos's own heap, outside MicroPython's.
 
 ## Limits of the port, for now
 
-- No `os.listdir` or `os.stat`.
 - `print` goes through Panos's stdout, which shows control codes as `[00]` and the like; use `beeb.vdu` for the
   screen.
 - Denormal floats become zero (see above).

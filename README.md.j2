@@ -104,7 +104,7 @@ Each starts in 10 to 16 seconds at 6 MHz, most of it loading the program, and ne
 
 ## Limits
 
-- There is no `os.listdir` or `os.stat`: PCC's C library can't read a directory.
+- `os` reads directories (`listdir`, `stat`, `getcwd`, `chdir`, `mkdir`, `rmdir`) with names as Panos has them: `os.sep` is `.`, and `getcwd()` gives `adfs::0.$.work`.
 - `print` shows control codes as `[00]` and the like: use `beeb.vdu` to send them to the screen.
 - Denormal floats become zero.
 - A 6 MHz NS32016 is slow: a loop at module level takes about 5 ms an iteration, and big integers take their time.
