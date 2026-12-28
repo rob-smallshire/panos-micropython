@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  PCC_VERSION: "0.5.5"
+  PCC_VERSION: "0.5.8"
 
 jobs:
   test:

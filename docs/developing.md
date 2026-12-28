@@ -81,12 +81,12 @@ uv run beebium-console stop
 
 ## Results so far, in emulation
 
-| variant | tests that pass on the host | on Panos, with PCC 0.5.5 |
+| variant | tests that pass on the host | on Panos, with PCC 0.5.8 and `--keep-registers` |
 |---|---|---|
 | minimal | 292 (`basics`) | 290 pass, 2 known console differences |
-| core | 513 (`basics`, `micropython`, `misc`, `stress`, `io`) | 510 pass, 3 known console differences |
-| float | 570 (the same, and `float`) | 567 pass, 3 known console differences |
-| extra | 743 (the same, and `extmod`) | 737 pass, 6 known differences |
+| core | 514 (`basics`, `micropython`, `misc`, `stress`, `io`) | 511 pass, 3 known console differences |
+| float | 571 (the same, and `float`) | 568 pass, 3 known console differences |
+| extra | 744 (the same, and `extmod`) | 738 pass, 6 known differences |
 
 The known differences are control codes, which Panos's stdout shows as `[00]` and the like, and, in extra,
 `help('modules')`, which lists `beeb`.
