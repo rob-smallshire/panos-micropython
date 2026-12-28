@@ -44,6 +44,8 @@ CC = cc
 LD = $(CC)
 # Plain char is unsigned on Panos, so it is on the host too.
 CFLAGS += $(INC) -Wall -Werror -std=c99 -funsigned-char -g -Os $(CFLAGS_EXTRA)
+# A heap twice Panos's: pointers here are twice the size, so what fits in Panos's heap fits in this one
+CFLAGS += -DMICROPY_HEAP_SIZE="(256 * 1024)"
 # The maths library, for the builds with floats: part of the C library on macOS, separate on Linux
 LIBS += -lm
 ifeq ($(SANITIZE),1)

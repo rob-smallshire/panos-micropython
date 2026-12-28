@@ -158,12 +158,27 @@ void gc_collect(void) {
 }
 #endif
 
-// Scripts are read whole into the heap, with stdio, and lexed from there.
+// Scripts are lexed straight from the file, a byte at a time through stdio's buffer, so that the source takes no room
+// in the heap while it is compiled: a long script's text and its parse together can be more than the heap holds.
+static mp_uint_t file_readbyte(void *data) {
+    int c = getc((FILE *)data);
+    return c == EOF ? MP_READER_EOF : (mp_uint_t)c;
+}
+
+static void file_close(void *data) {
+    fclose((FILE *)data);
+}
+
 mp_lexer_t *mp_lexer_new_from_file(qstr filename) {
-    vstr_t text;
-    read_file(filename, &text);
-    size_t text_length = text.len;
-    return mp_lexer_new_from_str_len(filename, vstr_null_terminated_str(&text), text_length, text.alloc);
+    FILE *file = open_file(qstr_str(filename));
+    if (file == NULL) {
+        mp_raise_OSError(MP_ENOENT);
+    }
+    mp_reader_t reader;
+    reader.data = file;
+    reader.readbyte = file_readbyte;
+    reader.close = file_close;
+    return mp_lexer_new(filename, reader);
 }
 
 // Bytecode (.mpy) is read whole the same way, and loaded from there.
