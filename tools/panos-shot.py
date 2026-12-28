@@ -45,10 +45,6 @@ def main():
     panos = panos_test.Panos(work_dirpath, arguments.speed)
     try:
         panos.start()
-        text, at_prompt, seconds = panos.run(panos_test.LINK_COMMAND, timeout=1800)
-        code = panos.result_code()
-        if not at_prompt or code != "16_0":
-            sys.exit(f"panos-shot: the link failed: {code}: {text.strip()}")
         for script_filepath, name in names.items():
             text, at_prompt, seconds = panos.run(f"micropy {name}-py", timeout=arguments.timeout)
             image = panos.console._bbc.video.capture_frame().to_pil_image().convert("RGB")

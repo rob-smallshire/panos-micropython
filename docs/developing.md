@@ -1,7 +1,8 @@
 # Developing MicroPython for Panos
 
-MicroPython is cross-compiled for Panos with [PCC for Panos](https://github.com/rob-smallshire/panos-pcc-ns32k)
-and linked on Panos itself, in the [Beebium](https://pypi.org/project/beebium/) emulator, by Acorn's linker.
+MicroPython is cross-compiled for Panos with [PCC for Panos](https://github.com/rob-smallshire/panos-pcc-ns32k),
+and linked by its `panos-pcc --link`, which makes the same programs as Acorn's linker, and is tested in the
+[Beebium](https://pypi.org/project/beebium/) emulator.
 Building it is also a test of that compiler: whatever MicroPython needs that PCC gets wrong is reduced to a small C
 file and fixed in PCC, not worked round in MicroPython's source. Those files are kept in `tests/pcc`. MicroPython
 itself, in the `micropython` submodule, is unchanged: only `ports/panos` is new.
@@ -16,7 +17,7 @@ Everything here has been run only in emulation, not on real hardware.
 | `ports/panos/` | the port: configuration, console, start-up, and a Makefile for Panos and for the host |
 | `ports/panos/variants/` | how much of MicroPython to build: `minimal`, `core` (with integers of any size), `float`, `extra` (more of the language, and extmod's `json`, `re`, `binascii`, `heapq`, `random` ...) |
 | `tools/pcc-cc` | runs `panos-pcc` with the gcc-style command lines that MicroPython's Makefiles give |
-| `tools/panos-test.py` | links MicroPython on emulated Panos, runs tests there, and compares them with the host build |
+| `tools/panos-test.py` | links MicroPython, runs tests on emulated Panos, and compares them with the host build |
 | `tools/panos-shot.py` | runs scripts on emulated Panos and saves a picture of the screen |
 | `tools/test-variant.sh` | runs one build's tests on the host and then on emulated Panos, as CI does |
 | `tools/panos-link.py`, `tools/make-dist.py`, `tools/check-dist.py` | link the programs, make the discs and archive in `dist/`, and install from the discs in emulation |
@@ -39,8 +40,10 @@ make -C ports/panos VARIANT=core TARGET=host     # the reference, ports/panos/bu
 make -C ports/panos VARIANT=core                 # objects for Panos, in ports/panos/build-panos-core
 ```
 
-`SANITIZE=1` builds the host with the address and undefined-behaviour sanitizers. The objects for Panos can only be
-linked on Panos, by Acorn's linker. `tools/panos-test.py` does that.
+`SANITIZE=1` builds the host with the address and undefined-behaviour sanitizers. The objects for Panos are linked
+with `panos-pcc --link` (PCC 0.6.0 or later), which needs Acorn's libraries C-lib, Pas-lib and Panos-lib:
+`tools/panos-test.py` and `tools/panos-link.py` take them from the Panos disc in Beebium's preset, into
+`build/acorn-libraries`, and link.
 
 ## Testing
 
@@ -57,8 +60,9 @@ cd ../..
 VARIANT=core uv run python tools/panos-test.py --passed micropython/tests/results/_results.json
 ```
 
-`panos-test.py` makes a hard disc from the one in Beebium's preset. It puts PCC's library and MicroPython's objects
-on it, links them with `link micropy mpy,PanosLib:pcc,panos,c,pas -biglink -map`, and runs each test as `micropy NAME-py`.
+`panos-test.py` links MicroPython's objects, main.o and the rest as a library, with
+`panos-pcc --link -o micropy.rif --map micropy.map main.aof -l mpy.lib`, in under a second. It makes a hard disc from
+the one in Beebium's preset, with the program and the tests, and runs each test as `micropy NAME-py`.
 It compares the output with the host build's. Outputs and `results.json` go to `build/panos-test`.
 
 A test that passes on the host and fails on Panos points to the compiler, its library, or the port. The tests that
@@ -117,7 +121,7 @@ MicroPython v1.29.0 on 2026-12-27; Panos port 1.29.0-1, BBC Micro with 32016 Sec
 
 ```sh
 for v in extra float core minimal; do make -C ports/panos TARGET=panos VARIANT=$v; done
-uv run python tools/panos-link.py extra float core minimal   # links each on emulated Panos: build/panos/
+uv run python tools/panos-link.py extra float core minimal   # links each: build/panos/
 uv run python tools/make-dist.py                              # dist/
 uv run python tools/check-dist.py                             # installs from every floppy in emulation, and runs each build
 ```

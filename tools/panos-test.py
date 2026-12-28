@@ -5,9 +5,10 @@
 
 The second form runs the tests that passed on the host in that run of MicroPython's run-tests.py.
 
-It makes a hard disc from the one in Beebium's preset, with PCC's library, MicroPython's objects from
-ports/panos/build-panos-VARIANT (main.o as micropy-aof, and the others joined as the library mpy-lib) and the tests, in
-$.work, the tests in groups as g01.t0001-py. On Panos it links them with Acorn's linker, then runs each test as `micropy NAME-py`. Each test's output is
+It links MicroPython's objects from ports/panos/build-panos-VARIANT on this machine, with panos-pcc --link (main.o,
+and the others joined as a library, with PCC's library and Acorn's, from the preset's disc), and makes a hard disc from
+the one in Beebium's preset with the program as $.work.micropy-rif and the tests in $.work, in groups as
+g01.t0001-py. On Panos it runs each test as `micropy NAME-py`. Each test's output is
 compared with what ports/panos/build-host-VARIANT/micropython gives for the same file: a difference is a fault in the compiler,
 its library, or the port, as the source is the same. Results go to build/panos-test: OUTPUT.txt for each test, and
 results.json.
@@ -32,9 +33,6 @@ PRESET = "model-b-plus-32016-copro"
 # Which build of ports/panos: make VARIANT=... (see its Makefile)
 VARIANT = os.environ.get("VARIANT", "minimal")
 
-# -biglink gives the linker the most workspace: without it, the core variant can fail with "insufficient memory
-# available". -map writes micropy-map, the link map, to the disc.
-LINK_COMMAND = "link micropy mpy,PanosLib:pcc,panos,c,pas -biglink -map"
 
 # Tests whose output differs on Panos for a reason that is not a fault of the compiler or the port, with the reason.
 # They are run, and reported as "known" when they differ.
@@ -79,23 +77,73 @@ def choose_tests(arguments):
     return tests
 
 
-def make_disc(work_dirpath, tests):
-    """The hard disc, with Panos, PCC's library, MicroPython's objects, and the tests as t0001-py, t0002-py ..."""
+def preset_disc_filepaths(dirpath, stem="disc"):
+    """The preset's hard disc, copied into DIRPATH as STEM.dat and STEM.dsc."""
     import beebium.server
-    from oaknut.adfs import ADFS
 
     preset_filepath = Path(beebium.server.preset_dirpath()) / f"{PRESET}.beebium-preset"
     with zipfile.ZipFile(preset_filepath) as preset:
         for name in preset.namelist():
             if Path(name).suffix in (".dat", ".dsc"):
-                (work_dirpath / ("disc" + Path(name).suffix)).write_bytes(preset.read(name))
+                (dirpath / (stem + Path(name).suffix)).write_bytes(preset.read(name))
+    return dirpath / f"{stem}.dat"
 
+
+def acorn_libraries_dirpath():
+    """Acorn's C-lib, Pas-lib and Panos-lib, which panos-pcc --link needs: from PanosLib on the preset's disc."""
+    import tempfile
+    from oaknut.adfs import ADFS
+
+    libraries_dirpath = ROOT_DIRPATH / "build" / "acorn-libraries" / PRESET
+    if all((libraries_dirpath / f"{name}-lib").is_file() for name in ("C", "Pas", "Panos")):
+        return libraries_dirpath
+    libraries_dirpath.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="panos-test.") as temporary_dirpath:
+        with ADFS.from_file(preset_disc_filepaths(Path(temporary_dirpath))) as disc:
+            entries = {entry.name.lower(): entry for entry in (disc.root / "PanosLib" / "_lib").iterdir()}
+            for name in ("C", "Pas", "Panos"):
+                (libraries_dirpath / f"{name}-lib").write_bytes(entries[name.lower()].read_bytes())
+    return libraries_dirpath
+
+
+def panos_pcc_filepath():
+    """The panos-pcc that compiled the objects, as tools/pcc-cc finds it."""
+    library_filepath = subprocess.run([ROOT_DIRPATH / "tools" / "pcc-cc", "--library"], capture_output=True, text=True,
+                                      check=True).stdout.strip()
+    return Path(library_filepath).parent.parent / "bin" / "panos-pcc"
+
+
+def link(link_dirpath):
+    """VARIANT's MicroPython linked on this machine, with panos-pcc --link: LINK_DIRPATH/micropy.rif and its map,
+    micropy.map. The time in seconds."""
     object_filepaths = [PORT_DIRPATH / line for line in (PORT_DIRPATH / f"build-panos-{VARIANT}" / "objects.txt").read_text().split()]
     main_filepaths = [path for path in object_filepaths if path.name == "main.o"]
     if len(main_filepaths) != 1:
         sys.exit(f"panos-test: objects.txt must have one main.o; run make VARIANT={VARIANT} in ports/panos")
-    library = b"".join(path.read_bytes() for path in object_filepaths if path not in main_filepaths)
-    # The library of the same compiler as the objects
+    link_dirpath.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(main_filepaths[0], link_dirpath / "main.aof")
+    (link_dirpath / "mpy.lib").write_bytes(b"".join(path.read_bytes() for path in object_filepaths
+                                                    if path not in main_filepaths))
+    environment = dict(os.environ, PANOS_LIBRARIES_DIRPATH=str(acorn_libraries_dirpath()))
+    started = time.time()
+    result = subprocess.run([panos_pcc_filepath(), "--link", "-o", "micropy.rif", "--map", "micropy.map", "main.aof",
+                             "-l", "mpy.lib"], cwd=link_dirpath, env=environment, capture_output=True, text=True)
+    if result.returncode != 0:
+        sys.exit(f"panos-test: the link failed:\n{result.stdout}{result.stderr}")
+    return time.time() - started
+
+
+def make_disc(work_dirpath, tests, program=True):
+    """The hard disc, with Panos, PCC's library, MicroPython linked as work.micropy-rif unless not PROGRAM, and the
+    tests as t0001-py, t0002-py ..."""
+    from oaknut.adfs import ADFS
+
+    preset_disc_filepaths(work_dirpath)
+    if program:
+        seconds = link(work_dirpath / "link")
+        print(f"link: micropy-rif, {(work_dirpath / 'link' / 'micropy.rif').stat().st_size} bytes, in {seconds:.1f} s",
+              flush=True)
+    # The library of the same compiler as the objects, for programs linked on Panos
     pcc_library_filepath = Path(subprocess.run([ROOT_DIRPATH / "tools" / "pcc-cc", "--library"], capture_output=True,
                                                text=True, check=True).stdout.strip())
 
@@ -124,8 +172,8 @@ def make_disc(work_dirpath, tests):
         # The files that tests/io reads, as work.data.file1 and so on: Panos names have no type here
         for data_filepath in sorted((TESTS_DIRPATH / "io" / "data").iterdir()):
             put_untyped(f"work.data.{data_filepath.name}", data_filepath.read_bytes())
-        put("work.micropy-aof", main_filepaths[0].read_bytes())
-        put("work.mpy-lib", library)
+        if program:
+            put("work.micropy-rif", (work_dirpath / "link" / "micropy.rif").read_bytes())
         # An ADFS directory holds at most 47 entries, so the tests are in groups of 40: g01.t0001-py ...
         for number, test_filepath in enumerate(tests, 1):
             name = f"g{(number - 1) // 40 + 1:02d}.t{number:04d}"
@@ -216,11 +264,6 @@ def main():
     started = time.time()
     try:
         panos.start()
-        text, at_prompt, seconds = panos.run(LINK_COMMAND, timeout=1800)
-        code = panos.result_code()
-        print(f"link: {code} in {seconds:.0f} s{(': ' + text.strip()) if text.strip() else ''}", flush=True)
-        if not at_prompt or code != "16_0":
-            sys.exit("panos-test: the link failed")
 
         for test_filepath, name in names.items():
             label = str(test_filepath.relative_to(TESTS_DIRPATH)) if test_filepath.is_relative_to(TESTS_DIRPATH) \

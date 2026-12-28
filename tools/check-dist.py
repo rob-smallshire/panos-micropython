@@ -85,7 +85,7 @@ def main():
         machine_dirpath = work_dirpath / preset
         (machine_dirpath / "console").mkdir(parents=True)
         panos_test.PRESET = preset
-        panos_test.make_disc(machine_dirpath, [])
+        panos_test.make_disc(machine_dirpath, [], program=False)
         from oaknut.adfs import ADFS
         with ADFS.from_file(machine_dirpath / "disc.dat") as disc:
             (disc.root / "work" / "_py").mkdir()
