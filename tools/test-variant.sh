@@ -4,6 +4,9 @@
 #
 #     tools/test-variant.sh VARIANT [OUT_DIRPATH]
 #
+# The slow tests (tools/panos-test.py's SLOW_TESTS) are left out on Panos unless PANOS_SLOW_TESTS is set, as CI sets
+# it for a release.
+#
 # Results go to OUT_DIRPATH (default build/test-VARIANT): host/ from run-tests.py, panos/ from panos-test.py, and
 # their logs. The tests that import unittest are left out, as the port has no unittest module.
 set -euo pipefail
@@ -38,6 +41,6 @@ test -f "$out_dirpath/host/_results.json"
 cd "$root_dirpath"
 status=0
 VARIANT=$variant uv run python tools/panos-test.py --passed "$out_dirpath/host/_results.json" \
-    --work "$out_dirpath/panos" --timeout 1800 > "$out_dirpath/panos.log" 2>&1 || status=$?
+    --work "$out_dirpath/panos" --timeout 1800 ${PANOS_SLOW_TESTS:+--slow} > "$out_dirpath/panos.log" 2>&1 || status=$?
 grep -a -E "^(fail|timeout)|^known difference| tests: " "$out_dirpath/panos.log" || true
 exit $status

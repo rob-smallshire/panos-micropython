@@ -49,8 +49,8 @@ with `panos-pcc --link` (PCC 0.8.0 or later: 0.7.0 brought the directory calls, 
 
 `tools/test-variant.sh VARIANT` runs MicroPython's own tests against the host build, and then the ones that pass
 there on Panos, with the test directories that suit the build. It leaves out the tests that import `unittest`, which
-the port doesn't have. It exits non-zero if a test fails on Panos that passes on the host and isn't a known
-difference. Results go to `build/test-VARIANT`. By hand, for core:
+the port doesn't have, and on Panos the slow ones, unless `PANOS_SLOW_TESTS` is set (below). It exits non-zero if a
+test fails on Panos that passes on the host and isn't a known difference. Results go to `build/test-VARIANT`. By hand, for core:
 
 ```sh
 uv sync
@@ -100,7 +100,10 @@ are compiled with PCC's `--ieee` option, which does float arithmetic in helpers 
 infinity, NaN and overflow behave as on the host. Denormal numbers become zero, which no test notices.
 
 Big integers are slow: `basics/builtin_pow3_intbig.py`, three modular powers of 1000-bit numbers, takes 46 emulated
-minutes, and `float/float2int_doubleprec_intbig.py` 32, so the test driver gives them longer than the rest.
+minutes, and `float/float2int_doubleprec_intbig.py` 32. These and the other tests that take over 5 minutes on Panos
+are in `tools/panos-test.py`'s `SLOW_TESTS`, with the time each took: they run only with `--slow`, and then have
+twice that. `stress/bytecode_limit.py`, which takes over 30 minutes compiling, isn't run on Panos at all
+(`LEFT_OUT`): it tests MicroPython's compiler, which the host build tests.
 
 Startup takes about 10 s, mostly loading the 250 KB program; about 16 s for the extra variant, which is 456 KB. A loop at module level takes about 5 ms an iteration at
 the real machine's 6 MHz.
@@ -146,7 +149,7 @@ tried, as Beebium has no file server set up for Panos.
 ## CI and releases
 
 `.github/workflows/ci.yml` runs `tools/test-variant.sh` for all four builds on every push to master and every pull
-request, in parallel, with the PCC release that `PCC_VERSION` names. The jobs run in a Debian trixie container,
+request, in parallel, with the PCC release that `PCC_VERSION` names. The slow tests run only for a tag. The jobs run in a Debian trixie container,
 because Beebium's server wheels need glibc 2.41.
 
 A tag `vVERSION` goes on to make the discs, check that the README matches them, install from every disc in

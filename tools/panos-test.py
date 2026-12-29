@@ -36,10 +36,17 @@ VARIANT = os.environ.get("VARIANT", "minimal")
 
 # Tests whose output differs on Panos for a reason that is not a fault of the compiler or the port, with the reason.
 # They are run, and reported as "known" when they differ.
-# Tests that need longer than --timeout on a 6 MHz NS32016, in emulated seconds. Each was timed in full.
+# Tests that take more than 5 minutes on a 6 MHz NS32016, and the emulated seconds each took in full. They are left
+# out unless --slow, as CI does but for a release; then each may take twice as long as it did.
 SLOW_TESTS = {
-    "basics/builtin_pow3_intbig.py": 4 * 3600,  # three 1000-bit modular powers: passes in 2771 s
-    "float/float2int_doubleprec_intbig.py": 2 * 3600,  # int(2.0**i) and bin() up to 2**1023: passes in 1934 s
+    "basics/builtin_pow3_intbig.py": 2771,              # three 1000-bit modular powers
+    "float/float2int_doubleprec_intbig.py": 1934,       # int(2.0**i) and bin() up to 2**1023
+    "float/string_format_modulo2_intbig.py": 860,
+    "stress/list_sort.py": 672,
+    "float/float_format_accuracy.py": 661,
+    "extmod/framebuf_ellipse.py": 551,
+    "extmod/framebuf_polygon.py": 399,
+    "basics/memoryview_gc.py": 328,
 }
 
 # Tests not run on Panos, as too slow to be worth it: the host build runs them, and they test nothing of the port's
@@ -65,6 +72,7 @@ def parse_arguments():
     parser.add_argument("--speed", default="50", help="emulated speed, times the real machine's")
     parser.add_argument("--timeout", type=float, default=600, help="emulated seconds for each test")
     parser.add_argument("--keep", action="store_true", help="leave the machine running at the end")
+    parser.add_argument("--slow", action="store_true", help="run the slow tests too (SLOW_TESTS)")
     parser.add_argument("--failed", type=Path, help="a results.json of this script: run the tests that did not pass")
     return parser.parse_args()
 
@@ -83,8 +91,11 @@ def choose_tests(arguments):
         label = test.relative_to(TESTS_DIRPATH).as_posix() if test.is_relative_to(TESTS_DIRPATH) else test.name
         if label in LEFT_OUT:
             print(f"left out: {label}: {LEFT_OUT[label]}")
-    return [test for test in tests
-            if not (test.is_relative_to(TESTS_DIRPATH) and test.relative_to(TESTS_DIRPATH).as_posix() in LEFT_OUT)]
+        elif label in SLOW_TESTS and not arguments.slow:
+            print(f"left out: {label}: slow, {SLOW_TESTS[label] // 60} minutes: --slow runs it")
+    return [test for test in tests if not test.is_relative_to(TESTS_DIRPATH) or
+            (label := test.relative_to(TESTS_DIRPATH).as_posix()) not in LEFT_OUT and
+            (arguments.slow or label not in SLOW_TESTS)]
 
 
 def preset_disc_filepaths(dirpath, stem="disc"):
@@ -279,7 +290,7 @@ def main():
             label = str(test_filepath.relative_to(TESTS_DIRPATH)) if test_filepath.is_relative_to(TESTS_DIRPATH) \
                 else str(test_filepath)
             expected = host_output(test_filepath)
-            text, at_prompt, seconds = panos.run(f"micropy {name}-py", timeout=max(arguments.timeout, SLOW_TESTS.get(label, 0)))
+            text, at_prompt, seconds = panos.run(f"micropy {name}-py", timeout=max(arguments.timeout, 2 * SLOW_TESTS.get(label, 0)))
             actual = normalise(text, f"{name}-py")
             if not at_prompt:
                 outcome = "timeout"

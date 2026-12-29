@@ -41,7 +41,9 @@ jobs:
         run: uv sync
       - name: Fetch PCC
         run: tools/fetch-pcc.sh "$PCC_VERSION" linux-x86_64
-      - name: Test on the host, then on emulated Panos
+      - name: Test on the host, then on emulated Panos; the slow tests only for a release
+        env:
+          PANOS_SLOW_TESTS: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
         run: tools/test-variant.sh ${{ matrix.variant }} build/test-${{ matrix.variant }}
       - name: Keep the results
         if: always()
