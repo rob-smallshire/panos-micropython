@@ -33,6 +33,11 @@
 #define MICROPY_PY_SYS_PATH         (0)
 // sys.argv: the script and what follows it on the command line, such as the robots a game is given
 #define MICROPY_PY_SYS_ARGV         (1)
+// Line numbers in tracebacks and syntax errors, which the core features leave out: without them an error says only
+// which file, or which function. mpy-cross puts the lines in bytecode anyway; reading them costs about 2 KB of code.
+// And compile(), so that a program running Python it has read can name the file in its errors
+#define MICROPY_ENABLE_SOURCE_LINE  (1)
+#define MICROPY_PY_BUILTINS_COMPILE (1)
 
 // The heap, allocated once at start-up, in one block: the C library's malloc takes memory from Panos (Allocate, in
 // multiples of 4 KB) and never gives it back, even when freed, and a large block wastes less of it (acorn-32016-notes,
