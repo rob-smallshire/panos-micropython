@@ -41,7 +41,7 @@ make -C ports/panos VARIANT=core                 # objects for Panos, in ports/p
 ```
 
 `SANITIZE=1` builds the host with the address and undefined-behaviour sanitizers. The objects for Panos are linked
-with `panos-pcc --link` (PCC 0.6.0 or later; 0.7.0 for the directory calls), which needs Acorn's libraries C-lib, Pas-lib and Panos-lib:
+with `panos-pcc --link` (PCC 0.8.0 or later: 0.7.0 brought the directory calls, 0.8.0 `_panosfree()`, which sizes the heap), which needs Acorn's libraries C-lib, Pas-lib and Panos-lib:
 `tools/panos-test.py` and `tools/panos-link.py` take them from the Panos disc in Beebium's preset, into
 `build/acorn-libraries`, and link.
 
@@ -177,7 +177,9 @@ later), `listdir`, `ilistdir`, `stat`, `getcwd`, `chdir`, `mkdir` and `rmdir`; `
 - On DFS, a file in `$` has no type (`!BOOT`), and a DFS directory with no type in Panos's table is listed as a
   directory. Skip `&` there: Panos takes it for the main directory again, so a walk into it never ends.
 - `stat` gives the mode, size and modification time (seconds since 1970, or 0 if none); the other fields are 0 or 1.
-- Reading a directory needs about 16 KB free in Panos's own heap, outside MicroPython's.
+- Files and directories take memory from malloc, outside MicroPython's heap: the heap leaves 16 KB of malloc's for
+  them (`MICROPY_HEAP_MARGIN`), and the C library keeps 32 KB more for Panos itself. Three files open and a
+  directory read took 4 KB, measured in Beebium.
 
 ## Limits of the port, for now
 

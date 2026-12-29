@@ -106,19 +106,23 @@ int main(int argc, char **argv) {
     #endif
 
     #if MICROPY_ENABLE_GC
-    // MICROPY_HEAP_MOST if there is room for it, else less, down to MICROPY_HEAP_SIZE. The garbage collector never
-    // moves an object, so long-lived ones split the heap's free space: the larger the heap, the larger the pieces
-    // left free. But not all there is: Panos needs memory of its own, outside malloc's, to read a directory, say.
-    // Measured in Beebium with 1 MB, for the Class Warfare build: 320 KB leaves Panos enough, and the most there is,
-    // about 350 KB, doesn't. If MICROPY_HEAP_MOST doesn't fit, the heap found may leave Panos too little: a reserve
-    // kept by the C library's C_MORECORE, asked of panos-pcc, would make this safe.
+    // One block, as large as Panos can give, up to MICROPY_HEAP_MOST and at least MICROPY_HEAP_SIZE. The garbage
+    // collector never moves an object, so long-lived ones split the heap's free space: the larger the heap, the larger
+    // the pieces left free. Not all there is, though: on Panos the C library's malloc gives nothing while Panos could
+    // no longer give _panosreserve, 32 KB, for itself (panos-pcc 0.8.0), and the files and directories the program
+    // opens are malloc's too, outside the heap: MICROPY_HEAP_MARGIN leaves room for them. Measured in Beebium:
+    // three files open and a directory read took 4 KB; the Class Warfare build (400 KB) has a heap of 358 KB with
+    // 1 MB, and of 3.3 MB with 4 MB.
+    #ifdef __panos__
+    long room = _panosfree() - MICROPY_HEAP_MARGIN;
+    size_t heap_size = room < (long)MICROPY_HEAP_SIZE ? MICROPY_HEAP_SIZE
+        : room > (long)MICROPY_HEAP_MOST ? MICROPY_HEAP_MOST : (size_t)room;
+    #else
     size_t heap_size = MICROPY_HEAP_MOST;
-    char *heap;
-    while ((heap = malloc(heap_size)) == NULL && heap_size > MICROPY_HEAP_SIZE) {
-        heap_size -= 16 * 1024;
-    }
+    #endif
+    char *heap = malloc(heap_size);
     if (heap == NULL) {
-        fprintf(stderr, "micropython: no memory for a heap of %d bytes\n", (int)MICROPY_HEAP_SIZE);
+        fprintf(stderr, "micropython: no memory for a heap of %d bytes\n", (int)heap_size);
         return 1;
     }
     gc_init(heap, heap + heap_size);

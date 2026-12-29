@@ -14,6 +14,10 @@
 #define MICROPY_ENABLE_EXTERNAL_IMPORT (1)
 #define MICROPY_ALLOC_PATH_MAX      (256)
 #define MICROPY_ALLOC_PARSE_CHUNK_INIT (16)
+// A file that the program leaves open is closed when the garbage collector frees it, as in CPython: its FILE and
+// buffer are malloc's, outside the heap, and without this they stay until the program ends, and with a large heap
+// the few kilobytes left to malloc run out (open(name).read() in a loop is enough)
+#define MICROPY_ENABLE_FINALISER    (1)
 
 // Portable versions of non-local return and of finding roots in registers, with setjmp, until there is NS32000
 // assembly for them.
@@ -32,13 +36,21 @@
 
 // The heap, allocated once at start-up, in one block: the C library's malloc takes memory from Panos (Allocate, in
 // multiples of 4 KB) and never gives it back, even when freed, and a large block wastes less of it (acorn-32016-notes,
-// languages/c/language-and-library.md). MICROPY_HEAP_MOST if there is room, else less, down to MICROPY_HEAP_SIZE
-// (main.c): not all there is, as Panos needs memory of its own, for files and directories.
+// languages/c/language-and-library.md). On Panos, as much as Panos can give less MICROPY_HEAP_MARGIN, for the files
+// and directories the program opens, up to MICROPY_HEAP_MOST and at least MICROPY_HEAP_SIZE (main.c); on the host,
+// MICROPY_HEAP_MOST.
 #ifndef MICROPY_HEAP_SIZE
 #define MICROPY_HEAP_SIZE           (128 * 1024)
 #endif
 #ifndef MICROPY_HEAP_MOST
+#ifdef __panos__
+#define MICROPY_HEAP_MOST           (16 * 1024 * 1024)
+#else
 #define MICROPY_HEAP_MOST           (320 * 1024)
+#endif
+#endif
+#ifndef MICROPY_HEAP_MARGIN
+#define MICROPY_HEAP_MARGIN         (16 * 1024)
 #endif
 
 // How much of the C stack Python may use, when the variant checks it (the extra variant does)

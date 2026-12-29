@@ -116,7 +116,10 @@ Each build is its own program, so all four can be installed side by side:
 | `mpcore` | core | 287 KB | as `mpfloat`, without floats |
 | `mpminimal` | minimal | 247 KB | the language alone: no floats, files, big integers or `%` formatting |
 
-Each starts in 10 to 16 seconds at 6 MHz, most of it loading the program, and needs 1 MB of 32016 memory.
+Each starts in 10 to 16 seconds at 6 MHz, most of it loading the program, and needs 1 MB of 32016 memory. Python's
+heap is what memory Panos can spare when the program starts, less a little for files: the smaller the program, the
+larger the heap. For a 400 KB program it is about 360 KB with 1 MB, and about 3.3 MB on a 4 MB Large Second
+Processor. `gc.mem_free()` takes time to count a large heap: about 25 seconds for 3.3 MB at 10 MHz.
 
 ## Limits
 
