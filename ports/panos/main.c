@@ -142,6 +142,30 @@ int main(int argc, char **argv) {
         mp_obj_list_append(mp_sys_argv, MP_OBJ_NEW_QSTR(qstr_from_str(argv[i])));
     }
 
+    // sys.path: the script's directory first, in place of "", as in CPython, so that its modules beside it are found
+    // from anywhere. On Panos a directory ends at the last dot (adfs::0.$.ClassWar.classwar-mpy); a host-style
+    // suffix, .py or .mpy, isn't one. A script in the current directory leaves "", which is it
+    if (index < argc) {
+        const char *script = argv[index];
+        size_t length = strlen(script);
+        #ifdef __panos__
+        const char separator = '.';
+        if (length > 3 && strcmp(script + length - 3, ".py") == 0) {
+            length -= 3;
+        } else if (length > 4 && strcmp(script + length - 4, ".mpy") == 0) {
+            length -= 4;
+        }
+        #else
+        const char separator = '/';
+        #endif
+        while (length > 0 && script[length - 1] != separator) {
+            length--;
+        }
+        if (length > 1) {
+            mp_obj_list_store(mp_sys_path, MP_OBJ_NEW_SMALL_INT(0), mp_obj_new_str_via_qstr(script, length - 1));
+        }
+    }
+
     int status = 0;
     if (index < argc) {
         // pyexec_file gives 1 for success; an uncaught exception has been printed already.

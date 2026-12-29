@@ -30,7 +30,9 @@
 #define MICROPY_HAS_FILE_READER     (1)
 #define MICROPY_PY_SYS_MODULES      (0)
 #define MICROPY_PY_SYS_EXIT         (0)
-#define MICROPY_PY_SYS_PATH         (0)
+// sys.path, whose first entry is the script's own directory, as in CPython: a program's modules beside it are found
+// wherever it is run from (main.c)
+#define MICROPY_PY_SYS_PATH         (1)
 // sys.argv: the script and what follows it on the command line, such as the robots a game is given
 #define MICROPY_PY_SYS_ARGV         (1)
 // Line numbers in tracebacks and syntax errors, which the core features leave out: without them an error says only
