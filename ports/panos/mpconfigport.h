@@ -33,6 +33,9 @@
 // sys.path, whose first entry is the script's own directory, as in CPython: a program's modules beside it are found
 // wherever it is run from (main.c)
 #define MICROPY_PY_SYS_PATH         (1)
+// Big integers' digits of 16 bits, as on Panos, which is 32-bit, on the host too: the same arithmetic, and frozen
+// bytecode's big integer constants, which mpy-tool writes as 16-bit digits, read right (64-bit would choose 32)
+#define MPZ_DIG_SIZE                (16)
 // sys.argv: the script and what follows it on the command line, such as the robots a game is given
 #define MICROPY_PY_SYS_ARGV         (1)
 // Line numbers in tracebacks and syntax errors, which the core features leave out: without them an error says only
