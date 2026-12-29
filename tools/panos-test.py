@@ -42,6 +42,11 @@ SLOW_TESTS = {
     "float/float2int_doubleprec_intbig.py": 2 * 3600,  # int(2.0**i) and bin() up to 2**1023: passes in 1934 s
 }
 
+# Tests not run on Panos, as too slow to be worth it: the host build runs them, and they test nothing of the port's
+LEFT_OUT = {
+    "stress/bytecode_limit.py": "compiles four functions of some 400 nested blocks: over 30 minutes at 6 MHz",
+}
+
 KNOWN_DIFFERENCES = {
     "basics/string_strip.py": "prints NUL, which Panos's stdout shows as [00] (acorn-32016-notes panos/screen.md)",
     "basics/string_upperlow.py": "prints tab, VT and FF, which Panos's stdout expands or shows as [0B], [0C]",
@@ -74,7 +79,12 @@ def choose_tests(arguments):
         tests += [TESTS_DIRPATH / result["test"] for result in results if result["outcome"] != "pass"]
     if not tests:
         sys.exit("panos-test: no tests")
-    return tests
+    for test in tests:
+        label = test.relative_to(TESTS_DIRPATH).as_posix() if test.is_relative_to(TESTS_DIRPATH) else test.name
+        if label in LEFT_OUT:
+            print(f"left out: {label}: {LEFT_OUT[label]}")
+    return [test for test in tests
+            if not (test.is_relative_to(TESTS_DIRPATH) and test.relative_to(TESTS_DIRPATH).as_posix() in LEFT_OUT)]
 
 
 def preset_disc_filepaths(dirpath, stem="disc"):

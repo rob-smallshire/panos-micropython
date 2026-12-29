@@ -2,13 +2,13 @@
 # Download a release of the PCC cross-compiler for Panos, check it, and unpack it into tools/pcc, where
 # tools/pcc-cc looks for it.
 #
-#     tools/fetch-pcc.sh [VERSION [PLATFORM]]      (default 0.8.0, for this machine)
+#     tools/fetch-pcc.sh [VERSION [PLATFORM]]      (default 0.9.1, for this machine)
 #
 # PLATFORM is one of the release's cross compilers: macos-universal, linux-x86_64 or linux-aarch64. The archive
 # is checked against the release's SHA256SUMS.
 set -euo pipefail
 
-version=${1:-0.8.0}
+version=${1:-0.9.1}
 if [ $# -ge 2 ]; then
     platform=$2
 else
