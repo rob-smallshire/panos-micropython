@@ -52,6 +52,8 @@ SLOW_TESTS = {
 # Tests not run on Panos, as too slow to be worth it: the host build runs them, and they test nothing of the port's
 LEFT_OUT = {
     "stress/bytecode_limit.py": "compiles four functions of some 400 nested blocks: over 30 minutes at 6 MHz",
+    "basics/sys_path.py": "opens itself as sys_path.py, a name a Panos file can't have: on Panos it is sys_path-py, "
+                          "and the test skips itself",
 }
 
 KNOWN_DIFFERENCES = {
@@ -61,6 +63,8 @@ KNOWN_DIFFERENCES = {
     "extmod/json_loads.py": "prints backspace, form feed and tab, which Panos's stdout shows as [08], [0C] and spaces",
     "extmod/re_namedclass.py": "prints tab, which Panos's stdout expands to spaces",
     "basics/builtin_help.py": "help('modules') lists beeb, which only the Panos build has",
+    "float/float_format_accuracy.py": "pow() on Panos (PCC 0.9.0 and later) is within 0.51 ulp, not always the nearest "
+                                      "double, so one more value in 1200 than on the host doesn't round-trip",
 }
 
 

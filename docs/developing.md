@@ -85,27 +85,30 @@ uv run beebium-console stop
 
 ## Results so far, in emulation
 
-| variant | tests that pass on the host | on Panos, with PCC 0.5.8 and `--keep-registers` |
+| variant | tests that pass on the host | on Panos, with PCC 0.12.1 and the slow tests |
 |---|---|---|
-| minimal | 292 (`basics`) | 290 pass, 2 known console differences |
-| core | 514 (`basics`, `micropython`, `misc`, `stress`, `io`) | 511 pass, 3 known console differences |
-| float | 571 (the same, and `float`) | 568 pass, 3 known console differences |
-| extra | 744 (the same, and `extmod`) | 738 pass, 6 known differences |
+| minimal | 294 (`basics`) | 292 pass, 2 known console differences |
+| core | 519 (`basics`, `micropython`, `misc`, `stress`, `io`) | 514 pass, 3 known console differences |
+| float | 576 (the same, and `float`) | 571 pass, 3 known console differences |
+| extra | 749 (the same, and `extmod`) | 740 pass, 7 known differences |
 
 The known differences are control codes, which Panos's stdout shows as `[00]` and the like, and, in extra,
-`help('modules')`, which lists `beeb`.
+`help('modules')`, which lists `beeb`, and `float/float_format_accuracy.py`. That test allows 3 doubles in 1200 whose
+`repr()` doesn't read back exactly, and the host already has 3; on Panos one more misses, because PCC's `pow()` (0.9.0
+and later) is within 0.51 ulp but not always the nearest double. `basics/sys_path.py` isn't run on Panos: it opens
+itself as `sys_path.py`, a name a Panos file can't have; nor is `stress/bytecode_limit.py` (below).
 
 The NS32081 traps on any arithmetic or comparison with infinity or NaN, and on overflow. The float and extra variants
 are compiled with PCC's `--ieee` option, which does float arithmetic in helpers that give IEEE results instead, so
 infinity, NaN and overflow behave as on the host. Denormal numbers become zero, which no test notices.
 
-Big integers are slow: `basics/builtin_pow3_intbig.py`, three modular powers of 1000-bit numbers, takes 46 emulated
-minutes, and `float/float2int_doubleprec_intbig.py` 32. These and the other tests that take over 5 minutes on Panos
+Big integers are slow: `basics/builtin_pow3_intbig.py`, three modular powers of 1000-bit numbers, takes 42 emulated
+minutes, and `float/float2int_doubleprec_intbig.py` 29. These and the other tests that take over 5 minutes on Panos
 are in `tools/panos-test.py`'s `SLOW_TESTS`, with the time each took: they run only with `--slow`, and then have
 twice that. `stress/bytecode_limit.py`, which takes over 30 minutes compiling, isn't run on Panos at all
 (`LEFT_OUT`): it tests MicroPython's compiler, which the host build tests.
 
-Startup takes about 10 s, mostly loading the 250 KB program; about 16 s for the extra variant, which is 456 KB. A loop at module level takes about 5 ms an iteration at
+Startup takes about 10 s, mostly loading the 225 KB program; about 14 s for the extra variant, which is 397 KB. A loop at module level takes about 5 ms an iteration at
 the real machine's 6 MHz.
 
 ## Versions
