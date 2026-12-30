@@ -7,7 +7,7 @@
   {
    "build": "extra",
    "program": "micropy",
-   "kilobytes": 387,
+   "kilobytes": 390,
    "ssds": [
     "micropython-1_29_0-2-extra-1.ssd",
     "micropython-1_29_0-2-extra-2.ssd",
@@ -17,7 +17,7 @@
   {
    "build": "float",
    "program": "mpfloat",
-   "kilobytes": 303,
+   "kilobytes": 304,
    "ssds": [
     "micropython-1_29_0-2-float-1.ssd",
     "micropython-1_29_0-2-float-2.ssd"
@@ -26,7 +26,7 @@
   {
    "build": "core",
    "program": "mpcore",
-   "kilobytes": 252,
+   "kilobytes": 254,
    "ssds": [
     "micropython-1_29_0-2-core-1.ssd",
     "micropython-1_29_0-2-core-2.ssd"
@@ -35,7 +35,7 @@
   {
    "build": "minimal",
    "program": "mpminimal",
-   "kilobytes": 220,
+   "kilobytes": 222,
    "ssds": [
     "micropython-1_29_0-2-minimal-1.ssd",
     "micropython-1_29_0-2-minimal-2.ssd"

@@ -108,7 +108,7 @@ are in `tools/panos-test.py`'s `SLOW_TESTS`, with the time each took: they run o
 twice that. `stress/bytecode_limit.py`, which takes over 30 minutes compiling, isn't run on Panos at all
 (`LEFT_OUT`): it tests MicroPython's compiler, which the host build tests.
 
-Startup takes about 10 s, mostly loading the 225 KB program; about 14 s for the extra variant, which is 397 KB. A loop at module level takes about 5 ms an iteration at
+Startup takes about 10 s, mostly loading the 222 KB program; about 14 s for the extra variant, which is 390 KB. A loop at module level takes about 5 ms an iteration at
 the real machine's 6 MHz.
 
 ## Versions
