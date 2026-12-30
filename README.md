@@ -15,7 +15,7 @@ a real machine.
 
 You need a 32016 Second Processor with 1 MB, Panos on a hard disc, and a disc drive. Download the three floppies of
 the extra build from the [latest release](https://github.com/rob-smallshire/panos-micropython/releases/latest):
-`micropython-1_29_0-1-extra-1.ssd`, `micropython-1_29_0-1-extra-2.ssd`, `micropython-1_29_0-1-extra-3.ssd`.
+`micropython-1_29_0-2-extra-1.ssd`, `micropython-1_29_0-2-extra-2.ssd`, `micropython-1_29_0-2-extra-3.ssd`.
 Put the first in drive 0 and type at the Panos prompt:
 
 ```
@@ -111,10 +111,10 @@ Each build is its own program, so all four can be installed side by side:
 
 | Program | Build | Size | Has |
 |---|---|---|---|
-| `micropy` | extra | 443 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
-| `mpfloat` | float | 341 KB | MicroPython's core features, floats in double precision, integers of any size and files |
-| `mpcore` | core | 287 KB | as `mpfloat`, without floats |
-| `mpminimal` | minimal | 247 KB | the language alone: no floats, files, big integers or `%` formatting |
+| `micropy` | extra | 387 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
+| `mpfloat` | float | 303 KB | MicroPython's core features, floats in double precision, integers of any size and files |
+| `mpcore` | core | 252 KB | as `mpfloat`, without floats |
+| `mpminimal` | minimal | 220 KB | the language alone: no floats, files, big integers or `%` formatting |
 
 Each starts in 10 to 16 seconds at 6 MHz, most of it loading the program, and needs 1 MB of 32016 memory. Python's
 heap is what memory Panos can spare when the program starts, less a little for files: the smaller the program, the
@@ -134,7 +134,7 @@ Processor. `gc.mem_free()` takes time to count a large heap: about 25 seconds fo
 - [The beeb module](docs/beeb.md): its functions, with BASIC's equivalents
 - [Developing](docs/developing.md): building with PCC, testing in emulation against the host, results, making the
   discs
-- Version 1.29.0-1 is MicroPython 1.29.0, release 1 of this port; the banner shows both.
+- Version 1.29.0-2 is MicroPython 1.29.0, release 2 of this port; the banner shows both.
 
 Building MicroPython has also been a test of PCC: whatever it got wrong was reduced to a small C program, fixed in
 PCC, and kept in `tests/pcc`.

@@ -75,7 +75,7 @@
 // first of MicroPython 1.29.0. Raise it for every release with changes of the port's own, such as additions to the
 // beeb module or fixes, and go back to 1 with a new version of MicroPython. The discs and archive carry the whole
 // version (tools/make-dist.py), and the banner shows it.
-#define MICROPY_PANOS_RELEASE "1"
+#define MICROPY_PANOS_RELEASE "2"
 #define MICROPY_BANNER_MACHINE "Panos port " MICROPY_VERSION_STRING "-" MICROPY_PANOS_RELEASE ", " MICROPY_HW_BOARD_NAME
 
 // The line editor's CTRL keys in every build: on Panos the cursor keys give them (hal.c), for moving along the

@@ -1,70 +1,69 @@
 {
- "version": "1.29.0-1",
+ "version": "1.29.0-2",
  "micropython_version": "1.29.0",
- "release": "1",
- "file_version": "1_29_0-1",
+ "release": "2",
+ "file_version": "1_29_0-2",
  "builds": [
   {
    "build": "extra",
    "program": "micropy",
-   "kilobytes": 443,
+   "kilobytes": 387,
    "ssds": [
-    "micropython-1_29_0-1-extra-1.ssd",
-    "micropython-1_29_0-1-extra-2.ssd",
-    "micropython-1_29_0-1-extra-3.ssd"
+    "micropython-1_29_0-2-extra-1.ssd",
+    "micropython-1_29_0-2-extra-2.ssd",
+    "micropython-1_29_0-2-extra-3.ssd"
    ]
   },
   {
    "build": "float",
    "program": "mpfloat",
-   "kilobytes": 341,
+   "kilobytes": 303,
    "ssds": [
-    "micropython-1_29_0-1-float-1.ssd",
-    "micropython-1_29_0-1-float-2.ssd",
-    "micropython-1_29_0-1-float-3.ssd"
+    "micropython-1_29_0-2-float-1.ssd",
+    "micropython-1_29_0-2-float-2.ssd"
    ]
   },
   {
    "build": "core",
    "program": "mpcore",
-   "kilobytes": 287,
+   "kilobytes": 252,
    "ssds": [
-    "micropython-1_29_0-1-core-1.ssd",
-    "micropython-1_29_0-1-core-2.ssd"
+    "micropython-1_29_0-2-core-1.ssd",
+    "micropython-1_29_0-2-core-2.ssd"
    ]
   },
   {
    "build": "minimal",
    "program": "mpminimal",
-   "kilobytes": 247,
+   "kilobytes": 220,
    "ssds": [
-    "micropython-1_29_0-1-minimal-1.ssd",
-    "micropython-1_29_0-1-minimal-2.ssd"
+    "micropython-1_29_0-2-minimal-1.ssd",
+    "micropython-1_29_0-2-minimal-2.ssd"
    ]
   }
  ],
  "adls": [
   {
-   "name": "micropython-1_29_0-1-extra.adl",
+   "name": "micropython-1_29_0-2-extra.adl",
    "programs": [
     "micropy"
    ]
   },
   {
-   "name": "micropython-1_29_0-1-float.adl",
+   "name": "micropython-1_29_0-2-float.adl",
    "programs": [
     "mpfloat"
    ]
   },
   {
-   "name": "micropython-1_29_0-1-core-minimal.adl",
+   "name": "micropython-1_29_0-2-core-minimal.adl",
    "programs": [
     "mpcore",
     "mpminimal"
    ]
   }
  ],
- "zip": "micropython-1_29_0-1.zip",
+ "zip": "micropython-1_29_0-2.zip",
  "examples": {
   "lines-py": "beeb_lines.py",
   "sound-py": "beeb_sound.py",

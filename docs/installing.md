@@ -1,7 +1,7 @@
 <!-- Made from docs/installing.md.j2 by tools/generate_readme.py: edit that, not this. -->
 # Installing MicroPython on Panos
 
-Version 1.29.0-1: MicroPython 1.29.0, release 1 of the port. The discs and the archive
+Version 1.29.0-2: MicroPython 1.29.0, release 2 of the port. The discs and the archive
 are published with each [release](https://github.com/rob-smallshire/panos-micropython/releases). Every build needs
 a 32016 Second Processor with 1 MB of memory.
 
@@ -11,10 +11,10 @@ Each build is its own program, so any of them can be installed beside the others
 
 | Program | Build | Size | Has |
 |---|---|---|---|
-| `micropy` | extra | 443 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
-| `mpfloat` | float | 341 KB | MicroPython's core features, floats in double precision, integers of any size and files |
-| `mpcore` | core | 287 KB | as `mpfloat`, without floats |
-| `mpminimal` | minimal | 247 KB | the language alone: no floats, files, big integers or `%` formatting |
+| `micropy` | extra | 387 KB | floats in double precision, integers of any size, files, `json`, `re`, `struct`, `random`, `collections`, `array`, `binascii`, `hashlib`, `deflate`, `framebuf`, `asyncio`, `cmath` and more |
+| `mpfloat` | float | 303 KB | MicroPython's core features, floats in double precision, integers of any size and files |
+| `mpcore` | core | 252 KB | as `mpfloat`, without floats |
+| `mpminimal` | minimal | 220 KB | the language alone: no floats, files, big integers or `%` formatting |
 
 Every build has the `beeb` module and the examples: `lines-py`, `sound-py`, `point-py`, `logo-py`.
 
@@ -25,10 +25,10 @@ and single-sided:
 
 | Build | Floppies |
 |---|---|
-| `micropy` | `micropython-1_29_0-1-extra-1.ssd`, `micropython-1_29_0-1-extra-2.ssd`, `micropython-1_29_0-1-extra-3.ssd` |
-| `mpfloat` | `micropython-1_29_0-1-float-1.ssd`, `micropython-1_29_0-1-float-2.ssd`, `micropython-1_29_0-1-float-3.ssd` |
-| `mpcore` | `micropython-1_29_0-1-core-1.ssd`, `micropython-1_29_0-1-core-2.ssd` |
-| `mpminimal` | `micropython-1_29_0-1-minimal-1.ssd`, `micropython-1_29_0-1-minimal-2.ssd` |
+| `micropy` | `micropython-1_29_0-2-extra-1.ssd`, `micropython-1_29_0-2-extra-2.ssd`, `micropython-1_29_0-2-extra-3.ssd` |
+| `mpfloat` | `micropython-1_29_0-2-float-1.ssd`, `micropython-1_29_0-2-float-2.ssd` |
+| `mpcore` | `micropython-1_29_0-2-core-1.ssd`, `micropython-1_29_0-2-core-2.ssd` |
+| `mpminimal` | `micropython-1_29_0-2-minimal-1.ssd`, `micropython-1_29_0-2-minimal-2.ssd` |
 
 Put the first floppy of a build in drive 0 and type at the Panos prompt:
 
@@ -66,9 +66,9 @@ Processor, with any ADFS but 1.40, which was made for the 6 MHz board and has no
 
 | Floppy | Programs |
 |---|---|
-| `micropython-1_29_0-1-extra.adl` | `micropy` |
-| `micropython-1_29_0-1-float.adl` | `mpfloat` |
-| `micropython-1_29_0-1-core-minimal.adl` | `mpcore`, `mpminimal` |
+| `micropython-1_29_0-2-extra.adl` | `micropy` |
+| `micropython-1_29_0-2-float.adl` | `mpfloat` |
+| `micropython-1_29_0-2-core-minimal.adl` | `mpcore`, `mpminimal` |
 
 Each has a directory `MicroPy` with the programs, the examples, `readme-txt`, `licence-txt` and `install-cmd`. With
 the floppy in the first drive, which Panos calls `adfs::4`, run a program straight from it, or copy it to the hard
@@ -84,7 +84,7 @@ preset "Model B+, Large 32016 Copro (10 MHz)" has ADFS 1.30.
 
 ## From an Econet file server
 
-`micropython-1_29_0-1.zip` holds every build in one directory `MicroPy`, laid out as Panos keeps files on a file server: the file
+`micropython-1_29_0-2.zip` holds every build in one directory `MicroPy`, laid out as Panos keeps files on a file server: the file
 `micropy-rif` is `micropy` in a directory `_rif`, and so on. Each file has the RISC OS filetype Text, which is what
 Panos gives every file, and a date in 1986, as Panos 1.40 shows a 2026 date in hexadecimal. Unpack it on the server
 with an archiver that keeps Acorn file information, such as !SparkFS or !SparkPlug, then, from Panos on a
