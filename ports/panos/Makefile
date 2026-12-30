@@ -33,9 +33,8 @@ INC += -I$(BUILD)
 -include variants/$(VARIANT)/mpconfigvariant.mk
 
 ifeq ($(TARGET),panos)
-# Variables stay in registers across calls, about 7% faster and 4% smaller. Every file must have it, and gc_collect
-# (main.c) saves the registers that Acorn's setjmp doesn't, for the collector to see.
-PANOS_CFLAGS += --keep-registers
+# PCC 0.11.0 and later keep R4-R7 across calls, as --keep-registers did before: every object must come from one of
+# them, and gc_collect (main.c) saves the registers that Acorn's setjmp doesn't, for the collector to see.
 CC = $(TOOLS_DIRPATH)/pcc-cc
 CPP = $(CC) -E $(PANOS_CFLAGS)
 CFLAGS += $(INC) $(PANOS_CFLAGS) $(CFLAGS_EXTRA)
